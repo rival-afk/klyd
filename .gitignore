@@ -10,3 +10,5 @@ apktool-out/
 music.apk
 *.iml
 .idea/
+
+graphify-out/cache/

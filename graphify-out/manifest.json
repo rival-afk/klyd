@@ -1,0 +1,80 @@
+{
+  "app/build.gradle.kts": {
+    "mtime": 1796210984.0,
+    "seen": 1796212626.2292562,
+    "ast_hash": "63e4996152db561cfb5008f44bc9933b",
+    "semantic_hash": "63e4996152db561cfb5008f44bc9933b"
+  },
+  "app/src/main/java/com/rivalafk/klyd/ArtworkLoader.java": {
+    "mtime": 1796210827.0,
+    "seen": 1796212626.2292616,
+    "ast_hash": "ce651a9e5c714c9fec54ebfd4ad8939f",
+    "semantic_hash": "ce651a9e5c714c9fec54ebfd4ad8939f"
+  },
+  "app/src/main/java/com/rivalafk/klyd/MainActivity.java": {
+    "mtime": 1796210723.0,
+    "seen": 1796212626.229264,
+    "ast_hash": "f6190ca3bc2efc5cd4018dec8d8d5e96",
+    "semantic_hash": "f6190ca3bc2efc5cd4018dec8d8d5e96"
+  },
+  "app/src/main/java/com/rivalafk/klyd/MusicRepository.java": {
+    "mtime": 1796195763.0,
+    "seen": 1796212626.2292657,
+    "ast_hash": "a4f5bb3fe48f89be1ab58d95f35842f3",
+    "semantic_hash": "a4f5bb3fe48f89be1ab58d95f35842f3"
+  },
+  "app/src/main/java/com/rivalafk/klyd/PlayerActivity.java": {
+    "mtime": 1796210910.0,
+    "seen": 1796212626.2292671,
+    "ast_hash": "a08209ad486cbdb03d4a005e1c16b144",
+    "semantic_hash": "a08209ad486cbdb03d4a005e1c16b144"
+  },
+  "app/src/main/java/com/rivalafk/klyd/PlayerController.java": {
+    "mtime": 1796210774.0,
+    "seen": 1796212626.2292683,
+    "ast_hash": "799c07d21ff0c1f50902e52f3276ab18",
+    "semantic_hash": "799c07d21ff0c1f50902e52f3276ab18"
+  },
+  "app/src/main/java/com/rivalafk/klyd/SettingsActivity.java": {
+    "mtime": 1796195960.0,
+    "seen": 1796212626.2292695,
+    "ast_hash": "1bfe1d57a5d0310c53250dca6f693df2",
+    "semantic_hash": "1bfe1d57a5d0310c53250dca6f693df2"
+  },
+  "app/src/main/java/com/rivalafk/klyd/SquareFrameLayout.java": {
+    "mtime": 1796195772.0,
+    "seen": 1796212626.2292705,
+    "ast_hash": "7a4da0d1de4482a49d49436a20c40903",
+    "semantic_hash": "7a4da0d1de4482a49d49436a20c40903"
+  },
+  "app/src/main/java/com/rivalafk/klyd/Track.java": {
+    "mtime": 1796195700.0,
+    "seen": 1796212626.2292717,
+    "ast_hash": "3d29b91cd540a3f91196769da56f5c1c",
+    "semantic_hash": "3d29b91cd540a3f91196769da56f5c1c"
+  },
+  "app/src/main/java/com/rivalafk/klyd/TrackAdapter.java": {
+    "mtime": 1796210683.0,
+    "seen": 1796212626.2292724,
+    "ast_hash": "dfde005d8d166cea2b94773d9b120c1e",
+    "semantic_hash": "dfde005d8d166cea2b94773d9b120c1e"
+  },
+  "app/src/main/java/com/rivalafk/klyd/ViewUtils.java": {
+    "mtime": 1796195767.0,
+    "seen": 1796212626.2292733,
+    "ast_hash": "6eac48dd811ac207af2c103d68b9eb61",
+    "semantic_hash": "6eac48dd811ac207af2c103d68b9eb61"
+  },
+  "build.gradle.kts": {
+    "mtime": 1796195562.0,
+    "seen": 1796212626.2292743,
+    "ast_hash": "f753d4e2cf3ee209800eb1cd42cab27e",
+    "semantic_hash": "f753d4e2cf3ee209800eb1cd42cab27e"
+  },
+  "settings.gradle.kts": {
+    "mtime": 1796195558.0,
+    "seen": 1796212626.2292752,
+    "ast_hash": "26ab0ff05c1b566b14b3a0922eb873ad",
+    "semantic_hash": "26ab0ff05c1b566b14b3a0922eb873ad"
+  }
+}
