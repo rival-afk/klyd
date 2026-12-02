@@ -26,7 +26,7 @@ public final class PlayerActivity extends Activity implements PlayerController.L
 
     private View root, scrim, sheet, sheetHandle;
     private SquareFrameLayout artFrame;
-    private ImageView art, favorite, sheetArrow;
+    private ImageView art, sheetArrow, navFavIcon;
     private TextView title, artist, timeCurrent, timeTotal;
     private TextView speedValue, pitchValue, sheetSummary;
     private ImageButton play, shuffle, repeat;
@@ -63,7 +63,7 @@ public final class PlayerActivity extends Activity implements PlayerController.L
         play = findViewById(R.id.play_pause);
         shuffle = findViewById(R.id.shuffle);
         repeat = findViewById(R.id.repeat);
-        favorite = findViewById(R.id.favorite);
+        navFavIcon = (ImageView) ((android.widget.LinearLayout) findViewById(R.id.player_nav_fav)).getChildAt(0);
         seek = findViewById(R.id.seek);
         speedSeek = findViewById(R.id.speed_seek);
         pitchSeek = findViewById(R.id.pitch_seek);
@@ -90,9 +90,7 @@ public final class PlayerActivity extends Activity implements PlayerController.L
         });
         findViewById(R.id.player_nav_home).setOnClickListener(v -> finish());
         findViewById(R.id.player_nav_queue).setOnClickListener(v -> finish());
-        findViewById(R.id.player_nav_fav).setOnClickListener(v -> finish());
-
-        favorite.setOnClickListener(v -> {
+        findViewById(R.id.player_nav_fav).setOnClickListener(v -> {
             player.toggleFavorite(player.current());
             syncFavorite();
         });
@@ -222,9 +220,9 @@ public final class PlayerActivity extends Activity implements PlayerController.L
 
     private void syncFavorite() {
         boolean on = player.isFavorite(player.current());
-        favorite.setImageResource(on ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
-        favorite.setColorFilter(ContextCompat.getColor(this,
-                on ? R.color.text : R.color.text_2));
+        navFavIcon.setImageResource(on ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
+        navFavIcon.setColorFilter(ContextCompat.getColor(this,
+                on ? R.color.text : R.color.text_3));
     }
 
     @Override
