@@ -5,35 +5,37 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <!-- Top bar -->
+    <!-- Wordmark and quiet actions -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="64dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="12dp">
-
-        <View
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:background="@drawable/bg_logo" />
+        android:paddingStart="24dp"
+        android:paddingEnd="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 700"
+            android:fontFamily="@font/playfair"
             android:includeFontPadding="false"
             android:text="@string/app_name"
             android:textColor="@color/text"
-            android:textSize="19sp" />
+            android:textSize="30sp" />
 
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/search_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search"
+            android:src="@drawable/ic_search"
+            android:tint="@color/text_2" />
 
         <ImageButton
             android:id="@+id/settings_button"
@@ -45,137 +47,131 @@
             android:tint="@color/text_2" />
     </LinearLayout>
 
-    <!-- Header -->
     <LinearLayout
+        android:id="@+id/search_row"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="18dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 650"
-            android:includeFontPadding="false"
-            android:text="@string/library"
-            android:textColor="@color/text"
-            android:textSize="27sp" />
-
-        <TextView
-            android:id="@+id/library_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:fontFamily="@font/inter"
-            android:includeFontPadding="false"
-            android:textColor="@color/text_3"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Search -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:background="@drawable/bg_search"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp">
-
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:src="@drawable/ic_search"
-            android:tint="@color/text_3" />
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:visibility="gone">
 
         <EditText
             android:id="@+id/search_field"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:background="@null"
+            android:background="@drawable/bg_search"
             android:fontFamily="@font/inter"
-            android:hint="@string/search_hint"
+            android:hint="@string/search"
             android:imeOptions="actionSearch"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:singleLine="true"
             android:textColor="@color/text"
             android:textColorHint="@color/text_3"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Segmented tabs -->
+    <!-- Tabs with a hairline indicator -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="20dp"
-        android:background="@drawable/bg_card_soft"
+        android:layout_height="44dp"
+        android:layout_marginTop="12dp"
         android:orientation="horizontal"
-        android:padding="3dp">
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
 
-        <TextView
-            android:id="@+id/tab_songs"
+        <LinearLayout
+            android:id="@+id/tab_tracks"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_tab"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 600"
-            android:gravity="center"
-            android:text="@string/songs"
-            android:textColor="@color/text"
-            android:textSize="12.5sp" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-        <TextView
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/inter"
+                android:gravity="center"
+                android:text="@string/tracks"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <View
+                android:id="@+id/tab_tracks_line"
+                android:layout_width="32dp"
+                android:layout_height="2dp"
+                android:background="@drawable/bg_nav_underline" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/tab_albums"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 500"
-            android:gravity="center"
-            android:text="@string/albums"
-            android:textColor="@color/text_3"
-            android:textSize="12.5sp" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tab_artists"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/inter"
+                android:gravity="center"
+                android:text="@string/albums"
+                android:textColor="@color/text_3"
+                android:textSize="14sp" />
+
+            <View
+                android:id="@+id/tab_albums_line"
+                android:layout_width="32dp"
+                android:layout_height="2dp"
+                android:background="@drawable/bg_nav_underline"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tab_playlists"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 500"
-            android:gravity="center"
-            android:text="@string/artists"
-            android:textColor="@color/text_3"
-            android:textSize="12.5sp" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/inter"
+                android:gravity="center"
+                android:text="@string/playlists"
+                android:textColor="@color/text_3"
+                android:textSize="14sp" />
+
+            <View
+                android:id="@+id/tab_playlists_line"
+                android:layout_width="32dp"
+                android:layout_height="2dp"
+                android:background="@drawable/bg_nav_underline"
+                android:visibility="invisible" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Track list -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="10dp">
+        android:layout_marginTop="8dp"
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/track_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:scrollbars="vertical" />
+            android:paddingTop="8dp"
+            android:scrollbars="none" />
 
         <LinearLayout
             android:id="@+id/empty_state"
@@ -187,17 +183,16 @@
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:src="@drawable/ic_music"
                 android:tint="@color/text_3" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:fontFamily="@font/inter"
-                android:fontVariationSettings="'wght' 600"
                 android:text="@string/empty_title"
                 android:textColor="@color/text"
                 android:textSize="15sp" />
@@ -205,7 +200,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:fontFamily="@font/inter"
                 android:gravity="center"
                 android:text="@string/empty_body"
@@ -216,90 +211,164 @@
                 android:id="@+id/grant_button"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="20dp"
                 android:background="@drawable/bg_button"
                 android:fontFamily="@font/inter"
-                android:fontVariationSettings="'wght' 600"
                 android:gravity="center"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
                 android:text="@string/grant"
-                android:textColor="@color/accent"
-                android:textSize="12.5sp" />
+                android:textColor="@color/text"
+                android:textSize="13sp" />
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Mini player -->
-    <FrameLayout
+    <!-- Mini player: an inset card -->
+    <LinearLayout
         android:id="@+id/mini_player"
         android:layout_width="match_parent"
-        android:layout_height="70dp"
+        android:layout_height="64dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="8dp"
         android:background="@drawable/bg_mini"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:visibility="gone">
 
+        <ImageView
+            android:id="@+id/mini_art"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/bg_card_soft" />
+
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="12dp">
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/mini_art"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:scaleType="centerCrop"
-                android:src="@drawable/bg_card_soft" />
-
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextView
+                android:id="@+id/mini_title"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:ellipsize="end"
+                android:fontFamily="@font/inter"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/mini_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/inter"
-                    android:fontVariationSettings="'wght' 600"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/text"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/mini_artist"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/inter"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/text_3"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/mini_play"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/songs"
-                android:src="@drawable/ic_play"
-                android:tint="@color/accent" />
+            <TextView
+                android:id="@+id/mini_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/text_3"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <View
-            android:id="@+id/mini_progress"
+        <ImageButton
+            android:id="@+id/mini_play"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/play"
+            android:src="@drawable/ic_play"
+            android:tint="@color/text" />
+    </LinearLayout>
+
+    <!-- Bottom navigation -->
+    <LinearLayout
+        android:id="@+id/main_nav"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="8dp"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
+
+        <LinearLayout
+            android:id="@+id/nav_home"
             android:layout_width="0dp"
-            android:layout_height="2dp"
-            android:layout_gravity="top|start"
-            android:background="@color/accent" />
-    </FrameLayout>
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="8dp"
+                android:src="@drawable/ic_home"
+                android:tint="@color/text" />
+
+            <View
+                android:id="@+id/nav_home_line"
+                android:layout_width="24dp"
+                android:layout_height="2dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_nav_underline" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_queue"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="8dp"
+                android:src="@drawable/ic_queue"
+                android:tint="@color/text_3" />
+
+            <View
+                android:id="@+id/nav_queue_line"
+                android:layout_width="24dp"
+                android:layout_height="2dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_nav_underline"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_favorites"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="8dp"
+                android:src="@drawable/ic_heart"
+                android:tint="@color/text_3" />
+
+            <View
+                android:id="@+id/nav_favorites_line"
+                android:layout_width="24dp"
+                android:layout_height="2dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_nav_underline"
+                android:visibility="invisible" />
+        </LinearLayout>
+    </LinearLayout>
 
 </LinearLayout>
