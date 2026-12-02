@@ -4,12 +4,9 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.graphics.Bitmap;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.SeekBar;
@@ -19,11 +16,15 @@ import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
 
-/** YouTube-Music-like player: art on top, transport below, draggable tempo panel. */
+import java.util.Locale;
+
+/** Art above, transport below, tempo and speed in a sheet that slides up from the bottom. */
 public final class PlayerActivity extends Activity implements PlayerController.Listener {
+    private static final Locale RU = new Locale("ru");
+
     private PlayerController player;
 
-    private View root, ambient, scrim, sheet, sheetHandle;
+    private View root, scrim, sheet, sheetHandle;
     private SquareFrameLayout artFrame;
     private ImageView art, favorite, sheetArrow;
     private TextView title, artist, timeCurrent, timeTotal;
@@ -35,7 +36,6 @@ public final class PlayerActivity extends Activity implements PlayerController.L
     private int collapsedY;
     private boolean sheetOpen;
     private boolean seeking;
-    private boolean favoriteOn;
     private float dragStartRawY, dragStartTranslation;
     private boolean dragging;
 
@@ -47,7 +47,6 @@ public final class PlayerActivity extends Activity implements PlayerController.L
         setContentView(R.layout.activity_player);
 
         root = findViewById(R.id.player_root);
-        ambient = findViewById(R.id.ambient);
         scrim = findViewById(R.id.scrim);
         sheet = findViewById(R.id.sheet);
         sheetHandle = findViewById(R.id.sheet_handle);
@@ -70,7 +69,7 @@ public final class PlayerActivity extends Activity implements PlayerController.L
         pitchSeek = findViewById(R.id.pitch_seek);
         pitchLock = findViewById(R.id.pitch_lock);
 
-        ViewUtils.round(art, 18f);
+        ViewUtils.round(art, 20f);
 
         speedSeek.setMin(25);
         speedSeek.setMax(250);
@@ -79,11 +78,8 @@ public final class PlayerActivity extends Activity implements PlayerController.L
 
         root.post(() -> {
             int h = root.getHeight();
-            ViewGroup.LayoutParams ap = ambient.getLayoutParams();
-            ap.height = (int) (h * 0.60f);
-            ambient.setLayoutParams(ap);
             artFrame.setMaxSizePx((int) (h * 0.42f));
-            collapsedY = Math.max(0, sheet.getHeight() - Math.round(ViewUtils.dp(this, 52)));
+            collapsedY = Math.max(0, sheet.getHeight() - Math.round(ViewUtils.dp(this, 48)));
             sheet.setTranslationY(collapsedY);
         });
 
@@ -92,11 +88,13 @@ public final class PlayerActivity extends Activity implements PlayerController.L
             Track t = player.current();
             if (t != null) Toast.makeText(this, t.path, Toast.LENGTH_LONG).show();
         });
+        findViewById(R.id.player_nav_home).setOnClickListener(v -> finish());
+        findViewById(R.id.player_nav_queue).setOnClickListener(v -> finish());
+        findViewById(R.id.player_nav_fav).setOnClickListener(v -> finish());
+
         favorite.setOnClickListener(v -> {
-            favoriteOn = !favoriteOn;
-            favorite.setImageResource(favoriteOn ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
-            favorite.setColorFilter(ContextCompat.getColor(this,
-                    favoriteOn ? R.color.accent : R.color.text_2));
+            player.toggleFavorite(player.current());
+            syncFavorite();
         });
         play.setOnClickListener(v -> player.toggle());
         findViewById(R.id.prev).setOnClickListener(v -> player.previous());
@@ -175,8 +173,6 @@ public final class PlayerActivity extends Activity implements PlayerController.L
         }
     }
 
-    private void toggleSheet() { animateSheet(!sheetOpen); }
-
     private void animateSheet(boolean open) {
         float from = sheet.getTranslationY();
         float to = open ? 0f : collapsedY;
@@ -194,7 +190,7 @@ public final class PlayerActivity extends Activity implements PlayerController.L
                 if (!open) scrim.setVisibility(View.GONE);
             }
         });
-        anim.setDuration(240).start();
+        anim.setDuration(220).start();
     }
 
     private static float clamp(float v, float min, float max) {
@@ -219,22 +215,16 @@ public final class PlayerActivity extends Activity implements PlayerController.L
             timeTotal.setText(track.durationText());
             timeCurrent.setText("0:00");
             seek.setProgress(0);
-            favoriteOn = false;
-            favorite.setImageResource(R.drawable.ic_heart);
-            favorite.setColorFilter(ContextCompat.getColor(this, R.color.text_2));
-            ArtworkLoader.loadInto(art, track, 720, this::applyAmbient);
+            syncFavorite();
+            ArtworkLoader.loadInto(art, track, 720);
         });
     }
 
-    private void applyAmbient(Bitmap bitmap) {
-        int color = ArtworkLoader.dominantColor(bitmap, 0xFF5E6AD2);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{
-                        ViewUtils.withAlpha(color, 0x55),
-                        ViewUtils.withAlpha(color, 0x14),
-                        0x00FFFFFF
-                });
-        ambient.setBackground(g);
+    private void syncFavorite() {
+        boolean on = player.isFavorite(player.current());
+        favorite.setImageResource(on ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
+        favorite.setColorFilter(ContextCompat.getColor(this,
+                on ? R.color.text : R.color.text_2));
     }
 
     @Override
@@ -255,10 +245,11 @@ public final class PlayerActivity extends Activity implements PlayerController.L
     @Override
     public void onParamsChanged(float speed, float pitch) {
         runOnUiThread(() -> {
-            speedValue.setText(String.format(java.util.Locale.getDefault(), "%.2f×", speed));
-            pitchValue.setText((pitch > 0 ? "+" : "") + String.format("%.0f st", pitch));
-            sheetSummary.setText(String.format(java.util.Locale.getDefault(),
-                    "%.2f× · %s%.0f st", speed, pitch > 0 ? "+" : "", pitch));
+            String speedText = String.format(RU, "%.2f×", speed);
+            String pitchText = String.format(RU, "%+.0f пт", pitch);
+            speedValue.setText(speedText);
+            pitchValue.setText(pitchText);
+            sheetSummary.setText(String.format(RU, "%.2f× · %+.0f пт", speed, pitch));
             speedSeek.setProgress(Math.round(speed * 100));
             pitchSeek.setProgress(Math.round(pitch));
         });
@@ -267,7 +258,7 @@ public final class PlayerActivity extends Activity implements PlayerController.L
     @Override
     public void onModesChanged(boolean shuffleOn, boolean repeatOn, boolean lockPitch) {
         runOnUiThread(() -> {
-            int on = ContextCompat.getColor(this, R.color.accent);
+            int on = ContextCompat.getColor(this, R.color.text);
             int off = ContextCompat.getColor(this, R.color.text_2);
             shuffle.setColorFilter(shuffleOn ? on : off);
             repeat.setColorFilter(repeatOn ? on : off);
@@ -277,6 +268,8 @@ public final class PlayerActivity extends Activity implements PlayerController.L
             pitchValue.setTextColor(lockPitch ? off : on);
         });
     }
+
+    @Override public void onFavoritesChanged() { runOnUiThread(this::syncFavorite); }
 
     @Override
     public void onError(String message) {

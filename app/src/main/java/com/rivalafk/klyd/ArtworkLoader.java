@@ -111,22 +111,22 @@ public final class ArtworkLoader {
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         int hash = Math.abs((track.title + track.artist).hashCode());
-        int hueTint = 0x1B2040 + (hash % 5) * 0x05060C;
+        int shade = 0x1A1A1D + (hash % 5) * 0x040404;
 
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setShader(new LinearGradient(0, 0, size, size,
-                0xFF16161E, hueTint | 0xFF000000, Shader.TileMode.CLAMP));
+                0xFF121214, shade | 0xFF000000, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, size, size, p);
 
         p.setShader(null);
-        p.setColor(0x14FFFFFF);
+        p.setColor(0x10FFFFFF);
         float r = size * 0.34f;
         c.drawCircle(size * 0.72f, size * 0.28f, r, p);
-        p.setColor(0x0CFFFFFF);
+        p.setColor(0x08FFFFFF);
         c.drawCircle(size * 0.18f, size * 0.82f, r * 1.3f, p);
 
         String letter = track.title.isEmpty() ? "?" : track.title.substring(0, 1).toUpperCase();
-        p.setColor(0x6E808CF6);
+        p.setColor(0xFFB4B4B8);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         p.setTextSize(size * 0.44f);
