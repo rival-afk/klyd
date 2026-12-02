@@ -1,0 +1,12 @@
+.auto-commit/
+.todo.md
+.todo.json
+.gradle/
+build/
+app/build/
+local.properties
+jadx-out/
+apktool-out/
+music.apk
+*.iml
+.idea/

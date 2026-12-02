@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">klyd</string>
+    <string name="library">Library</string>
+    <string name="search_hint">Search songs, artists…</string>
+    <string name="songs">Songs</string>
+    <string name="albums">Albums</string>
+    <string name="artists">Artists</string>
+    <string name="playing_from">PLAYING FROM</string>
+    <string name="music_folder">All songs · Music</string>
+    <string name="tempo_and_speed">TEMPO &amp; SPEED</string>
+    <string name="speed">Speed</string>
+    <string name="pitch">Pitch</string>
+    <string name="reset">Reset</string>
+    <string name="swipe_up_hint">Swipe up for tempo</string>
+    <string name="permission_title">Access to your music</string>
+    <string name="permission_body">klyd reads audio from /storage/emulated/0/Music. No upload, no network.</string>
+    <string name="grant">Grant access</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="empty_body">Add audio files to /storage/emulated/0/Music, then refresh.</string>
+    <string name="refresh">Refresh</string>
+    <string name="settings">Settings</string>
+    <string name="more">More</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play">Play</string>
+    <string name="heart">Favorite</string>
+</resources>
