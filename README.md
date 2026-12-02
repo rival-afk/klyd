@@ -9,17 +9,19 @@ Android application id (a hyphen is not allowed in a Java package segment).
 
 ## Design
 
-- Linear-inspired dark UI: near-black surfaces, hairline borders, Inter, small tracked
-  labels, one indigo accent (`#5E6AD2` / `#828CF6`).
-- Library: header, search, segmented Songs / Albums / Artists tabs, mini player.
-- Player: YouTube-Music-like layout — artwork fills the upper part of the screen,
-  transport controls sit below it.
-- Tempo & speed: drag the handle at the bottom upward (or tap it) to reveal a bottom
-  sheet with **speed** (0.25×–2.5×), **pitch** (−12…+12 semitones), a pitch lock and
-  reset. Changes are applied live via `MediaPlayer.setPlaybackParams()`.
+- Monochrome, editorial player: one graphite neutral ramp, no hue accent, no
+  gradients or glows. The cover art is the only rich element on screen.
+- Playfair Display for the `klyd` wordmark and the track title; Inter for everything
+  else. Sentence-case Russian copy (`Треки`, `Альбомы`, `Плейлисты`, `Сейчас играет`).
+- Library: wordmark, search behind an icon, tabs with a hairline indicator, 56dp
+  covers, inset mini-player card, bottom navigation with thin underlines.
+- Player: `Сейчас играет` label, large serif title, square artwork in the upper half,
+  hairline seek bar, and the transport row underneath.
+- Tempo & speed: drag the handle at the bottom upward (or tap it) to reveal a sheet
+  with **speed** (0.25×–2.5×), **pitch** (−12…+12 semitones), a pitch lock and reset.
+  Changes are applied live via `MediaPlayer.setPlaybackParams()`.
 - Cover art comes from embedded tags or sibling `cover.*` / `folder.*` files. When no
-  artwork exists, a deterministic generated cover is used and its tint becomes the
-  ambient gradient behind the player.
+  artwork exists, a deterministic monochrome cover is generated.
 
 ## Source
 
