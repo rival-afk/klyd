@@ -1,0 +1,13 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/accent_faint" />
+            <size android:width="20dp" android:height="20dp" />
+        </shape>
+    </item>
+    <item android:bottom="5dp" android:left="5dp" android:right="5dp" android:top="5dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/accent_press" />
+        </shape>
+    </item>
+</layer-list>

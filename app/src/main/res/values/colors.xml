@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linear-ish neutral scale -->
+    <color name="bg">#0A0A0D</color>
+    <color name="bg_elevated">#0F0F14</color>
+    <color name="surface">#14141A</color>
+    <color name="surface_hi">#1A1A22</color>
+    <color name="border">#242430</color>
+    <color name="border_soft">#1C1C25</color>
+
+    <color name="text">#F2F2F6</color>
+    <color name="text_2">#9797A6</color>
+    <color name="text_3">#62626F</color>
+
+    <color name="accent">#828CF6</color>
+    <color name="accent_deep">#5E6AD2</color>
+    <color name="accent_press">#A0A8FF</color>
+    <color name="accent_faint">#1D2042</color>
+
+    <color name="track">#2A2A36</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="scrim">#990A0A0D</color>
+</resources>
