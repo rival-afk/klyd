@@ -9,8 +9,10 @@ import android.os.Looper;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Application-scoped playback controller (MediaPlayer + PlaybackParams). */
@@ -21,6 +23,7 @@ public final class PlayerController {
         default void onProgress(int position, int duration) {}
         default void onParamsChanged(float speed, float pitch) {}
         default void onModesChanged(boolean shuffle, boolean repeat, boolean lockPitch) {}
+        default void onFavoritesChanged() {}
         default void onError(String message) {}
     }
 
@@ -30,6 +33,7 @@ public final class PlayerController {
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
+    private final Set<Long> favorites = new HashSet<>();
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             if (player != null && prepared) {
@@ -82,6 +86,14 @@ public final class PlayerController {
     public boolean isShuffle() { return shuffle; }
     public boolean isRepeat() { return repeat; }
     public boolean isPitchLocked() { return lockPitch; }
+
+    public boolean isFavorite(Track t) { return t != null && favorites.contains(t.id); }
+
+    public void toggleFavorite(Track t) {
+        if (t == null) return;
+        if (!favorites.remove(t.id)) favorites.add(t.id);
+        for (Listener l : listeners) l.onFavoritesChanged();
+    }
 
     public int position() {
         try { return player != null && prepared ? player.getCurrentPosition() : 0; }

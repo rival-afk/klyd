@@ -11,9 +11,9 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,18 +40,22 @@ public final class MainActivity extends Activity implements PlayerController.Lis
 
     private RecyclerView list;
     private TrackAdapter adapter;
-    private TextView subtitle;
-    private TextView tabSongs, tabAlbums, tabArtists;
     private EditText search;
+    private View searchRow;
     private View empty;
     private View mini;
-    private View miniProgress;
     private ImageView miniArt;
     private TextView miniTitle, miniArtist;
     private ImageButton miniPlay;
 
+    private final LinearLayout[] tabs = new LinearLayout[3];
+    private final View[] tabLines = new View[3];
+    private final LinearLayout[] navItems = new LinearLayout[3];
+    private final View[] navLines = new View[3];
+
     private List<Track> all = new ArrayList<>();
     private int tab = 0;
+    private int navMode = 0;
     private String query = "";
     private SharedPreferences prefs;
 
@@ -65,18 +69,27 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         tab = prefs.getInt(TAB, 0);
 
         list = findViewById(R.id.track_list);
-        subtitle = findViewById(R.id.library_subtitle);
-        tabSongs = findViewById(R.id.tab_songs);
-        tabAlbums = findViewById(R.id.tab_albums);
-        tabArtists = findViewById(R.id.tab_artists);
         search = findViewById(R.id.search_field);
+        searchRow = findViewById(R.id.search_row);
         empty = findViewById(R.id.empty_state);
         mini = findViewById(R.id.mini_player);
-        miniProgress = findViewById(R.id.mini_progress);
         miniArt = findViewById(R.id.mini_art);
         miniTitle = findViewById(R.id.mini_title);
         miniArtist = findViewById(R.id.mini_artist);
         miniPlay = findViewById(R.id.mini_play);
+
+        tabs[0] = findViewById(R.id.tab_tracks);
+        tabs[1] = findViewById(R.id.tab_albums);
+        tabs[2] = findViewById(R.id.tab_playlists);
+        tabLines[0] = findViewById(R.id.tab_tracks_line);
+        tabLines[1] = findViewById(R.id.tab_albums_line);
+        tabLines[2] = findViewById(R.id.tab_playlists_line);
+        navItems[0] = findViewById(R.id.nav_home);
+        navItems[1] = findViewById(R.id.nav_queue);
+        navItems[2] = findViewById(R.id.nav_favorites);
+        navLines[0] = findViewById(R.id.nav_home_line);
+        navLines[1] = findViewById(R.id.nav_queue_line);
+        navLines[2] = findViewById(R.id.nav_favorites_line);
 
         ViewUtils.round(miniArt, 8f);
         adapter = new TrackAdapter(this::openPlayer);
@@ -84,9 +97,16 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         list.setAdapter(adapter);
         list.setItemViewCacheSize(12);
 
-        tabSongs.setOnClickListener(v -> switchTab(0));
-        tabAlbums.setOnClickListener(v -> switchTab(1));
-        tabArtists.setOnClickListener(v -> switchTab(2));
+        for (int i = 0; i < 3; i++) {
+            final int index = i;
+            tabs[i].setOnClickListener(v -> switchTab(index));
+            navItems[i].setOnClickListener(v -> switchNav(index));
+        }
+        findViewById(R.id.search_button).setOnClickListener(v -> {
+            searchRow.setVisibility(searchRow.getVisibility() == View.VISIBLE
+                    ? View.GONE : View.VISIBLE);
+            if (searchRow.getVisibility() == View.VISIBLE) search.requestFocus();
+        });
         findViewById(R.id.settings_button).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.grant_button).setOnClickListener(v -> requestAudio());
@@ -103,6 +123,7 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         });
 
         switchTabUI();
+        switchNavUI();
         if (hasPermission()) loadLibrary();
         else requestAudio();
     }
@@ -112,6 +133,7 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         super.onResume();
         PlayerController.get().addListener(this);
         updateMini();
+        render();
     }
 
     @Override
@@ -139,20 +161,17 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         super.onRequestPermissionsResult(code, perms, result);
         if (code == REQ_AUDIO) {
             if (result.length > 0 && result[0] == PackageManager.PERMISSION_GRANTED) loadLibrary();
-            else Toast.makeText(this, "Need audio access to show /storage/emulated/0/Music",
+            else Toast.makeText(this, "Нужен доступ к аудио из /storage/emulated/0/Music",
                     Toast.LENGTH_LONG).show();
         }
     }
 
     private void loadLibrary() {
-        empty.setVisibility(View.GONE);
         io.execute(() -> {
             List<Track> tracks = MusicRepository.load(this);
             runOnUiThread(() -> {
                 all = tracks;
                 PlayerController.get().setQueue(all);
-                subtitle.setText(String.format(Locale.getDefault(), "%d tracks  ·  %s",
-                        all.size(), MusicRepository.MUSIC_DIR));
                 render();
             });
         });
@@ -166,12 +185,28 @@ public final class MainActivity extends Activity implements PlayerController.Lis
     }
 
     private void switchTabUI() {
-        tabSongs.setBackgroundResource(tab == 0 ? R.drawable.bg_tab : 0);
-        tabAlbums.setBackgroundResource(tab == 1 ? R.drawable.bg_tab : 0);
-        tabArtists.setBackgroundResource(tab == 2 ? R.drawable.bg_tab : 0);
-        tabSongs.setTextColor(ContextCompat.getColor(this, tab == 0 ? R.color.text : R.color.text_3));
-        tabAlbums.setTextColor(ContextCompat.getColor(this, tab == 1 ? R.color.text : R.color.text_3));
-        tabArtists.setTextColor(ContextCompat.getColor(this, tab == 2 ? R.color.text : R.color.text_3));
+        for (int i = 0; i < 3; i++) {
+            TextView label = (TextView) ((LinearLayout) tabs[i]).getChildAt(0);
+            label.setTextColor(ContextCompat.getColor(this,
+                    i == tab ? R.color.text : R.color.text_3));
+            tabLines[i].setVisibility(i == tab ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    private void switchNav(int value) {
+        if (value == 1) {
+            openPlayer(PlayerController.get().getIndex());
+            return;
+        }
+        navMode = value;
+        switchNavUI();
+        render();
+    }
+
+    private void switchNavUI() {
+        for (int i = 0; i < 3; i++) {
+            navLines[i].setVisibility(i == navMode ? View.VISIBLE : View.INVISIBLE);
+        }
     }
 
     private void render() {
@@ -179,38 +214,38 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         if (tab == 0) {
             for (int i = 0; i < all.size(); i++) {
                 Track t = all.get(i);
-                if (!matches(t)) continue;
-                rows.add(new TrackAdapter.Row(t, i, t.artist, t.durationText()));
+                if (!matches(t) || !inNav(t)) continue;
+                rows.add(new TrackAdapter.Row(t, i, t.artist));
             }
         } else if (tab == 1) {
             Map<String, Integer> seen = new LinkedHashMap<>();
             for (int i = 0; i < all.size(); i++) {
                 Track t = all.get(i);
-                if (!matches(t)) continue;
+                if (!matches(t) || !inNav(t)) continue;
                 seen.putIfAbsent(t.album + "|" + t.artist, i);
             }
             for (Map.Entry<String, Integer> e : seen.entrySet()) {
                 Track t = all.get(e.getValue());
-                rows.add(new TrackAdapter.Row(t, e.getValue(),
-                        t.artist + "  ·  album", ""));
+                rows.add(new TrackAdapter.Row(t, e.getValue(), t.artist));
             }
         } else {
             Map<String, Integer> seen = new LinkedHashMap<>();
             for (int i = 0; i < all.size(); i++) {
                 Track t = all.get(i);
-                if (!matches(t)) continue;
+                if (!matches(t) || !inNav(t)) continue;
                 seen.putIfAbsent(t.artist, i);
             }
             for (Map.Entry<String, Integer> e : seen.entrySet()) {
                 Track t = all.get(e.getValue());
-                int count = 0;
-                for (Track x : all) if (x.artist.equals(t.artist)) count++;
-                rows.add(new TrackAdapter.Row(t, e.getValue(),
-                        count + " tracks  ·  artist", ""));
+                rows.add(new TrackAdapter.Row(t, e.getValue(), t.artist));
             }
         }
         adapter.submit(rows);
         empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean inNav(Track t) {
+        return navMode != 2 || PlayerController.get().isFavorite(t);
     }
 
     private boolean matches(Track t) {
@@ -235,29 +270,13 @@ public final class MainActivity extends Activity implements PlayerController.Lis
         miniArtist.setText(t.artist);
         miniPlay.setImageResource(PlayerController.get().isPlaying()
                 ? R.drawable.ic_pause : R.drawable.ic_play);
-        ArtworkLoader.loadInto(miniArt, t, 92);
-        onProgress(PlayerController.get().position(), PlayerController.get().duration());
+        ArtworkLoader.loadInto(miniArt, t, 96);
     }
 
-    @Override
-    public void onTrackChanged(Track track) { runOnUiThread(this::updateMini); }
-
-    @Override
-    public void onStateChanged(boolean playing) { runOnUiThread(this::updateMini); }
-
-    @Override
-    public void onProgress(int position, int duration) {
-        runOnUiThread(() -> {
-            float fraction = duration > 0 ? (float) position / duration : 0f;
-            int w = Math.round(fraction * mini.getWidth());
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) miniProgress.getLayoutParams();
-            lp.width = Math.max(0, w);
-            miniProgress.setLayoutParams(lp);
-        });
-    }
-
-    @Override
-    public void onError(String message) {
+    @Override public void onTrackChanged(Track track) { runOnUiThread(() -> { updateMini(); render(); }); }
+    @Override public void onStateChanged(boolean playing) { runOnUiThread(() -> { updateMini(); render(); }); }
+    @Override public void onFavoritesChanged() { runOnUiThread(this::render); }
+    @Override public void onError(String message) {
         runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show());
     }
 }

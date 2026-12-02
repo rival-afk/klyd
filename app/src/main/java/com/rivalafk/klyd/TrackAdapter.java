@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -17,13 +18,11 @@ public final class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.VH> {
         public final Track track;
         public final int queueIndex;
         public final String subtitle;
-        public final String badge;
 
-        public Row(Track track, int queueIndex, String subtitle, String badge) {
+        public Row(Track track, int queueIndex, String subtitle) {
             this.track = track;
             this.queueIndex = queueIndex;
             this.subtitle = subtitle;
-            this.badge = badge;
         }
     }
 
@@ -55,8 +54,14 @@ public final class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.VH> {
         Row r = rows.get(position);
         h.title.setText(r.track.title);
         h.subtitle.setText(r.subtitle);
-        h.badge.setText(r.badge);
-        ArtworkLoader.loadInto(h.art, r.track, 92);
+        ArtworkLoader.loadInto(h.art, r.track, 112);
+
+        boolean playing = PlayerController.get().getIndex() == r.queueIndex
+                && PlayerController.get().isPlaying();
+        h.marker.setImageResource(playing ? R.drawable.ic_equalizer : R.drawable.ic_more);
+        h.marker.setColorFilter(ContextCompat.getColor(h.itemView.getContext(),
+                playing ? R.color.text : R.color.text_3));
+
         h.itemView.setOnClickListener(v -> onPick.pick(r.queueIndex));
     }
 
@@ -67,15 +72,15 @@ public final class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.VH> {
         final ImageView art;
         final TextView title;
         final TextView subtitle;
-        final TextView badge;
+        final ImageView marker;
 
         VH(View v) {
             super(v);
             art = v.findViewById(R.id.row_art);
             title = v.findViewById(R.id.row_title);
             subtitle = v.findViewById(R.id.row_subtitle);
-            badge = v.findViewById(R.id.row_badge);
-            ViewUtils.round(art, 8f);
+            marker = v.findViewById(R.id.row_marker);
+            ViewUtils.round(art, 12f);
         }
     }
 }
