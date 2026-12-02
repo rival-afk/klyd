@@ -4,97 +4,33 @@
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp">
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="64dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageButton
             android:id="@+id/settings_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="-10dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="-8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/songs"
+            android:contentDescription="@string/back"
             android:src="@drawable/ic_chevron_left"
-            android:tint="@color/text" />
+            android:tint="@color/text_2" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 650"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/playfair"
             android:text="@string/settings"
             android:textColor="@color/text"
-            android:textSize="20sp" />
-    </LinearLayout>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:fontFamily="@font/inter"
-        android:includeFontPadding="false"
-        android:letterSpacing="0.14"
-        android:text="SOURCE"
-        android:textColor="@color/text_3"
-        android:textSize="10sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_card"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/inter"
-            android:text="Music folder"
-            android:textColor="@color/text_2"
-            android:textSize="12sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 550"
-            android:text="/storage/emulated/0/Music"
-            android:textColor="@color/text"
-            android:textSize="13sp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_divider" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:fontFamily="@font/inter"
-            android:text="Index"
-            android:textColor="@color/text_2"
-            android:textSize="12sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 550"
-            android:text="MediaStore · local only"
-            android:textColor="@color/text"
-            android:textSize="13sp" />
+            android:textSize="30sp" />
     </LinearLayout>
 
     <TextView
@@ -102,16 +38,14 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:fontFamily="@font/inter"
-        android:includeFontPadding="false"
-        android:letterSpacing="0.14"
-        android:text="ABOUT"
-        android:textColor="@color/text_3"
-        android:textSize="10sp" />
+        android:text="Источник"
+        android:textColor="@color/text_2"
+        android:textSize="13sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:background="@drawable/bg_card"
         android:orientation="vertical"
         android:padding="16dp">
@@ -120,7 +54,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/inter"
-            android:text="Version"
+            android:text="Папка с музыкой"
             android:textColor="@color/text_2"
             android:textSize="12sp" />
 
@@ -129,23 +63,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 550"
-            android:text="0.1.0"
+            android:text="/storage/emulated/0/Music"
             android:textColor="@color/text"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_divider" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:fontFamily="@font/inter"
-            android:text="Playback engine"
+            android:text="Индекс"
             android:textColor="@color/text_2"
             android:textSize="12sp" />
 
@@ -154,10 +87,68 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:fontFamily="@font/inter"
-            android:fontVariationSettings="'wght' 550"
-            android:text="MediaPlayer · speed + pitch"
+            android:text="MediaStore · только локально"
             android:textColor="@color/text"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:fontFamily="@font/inter"
+        android:text="О приложении"
+        android:textColor="@color/text_2"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter"
+            android:text="Версия"
+            android:textColor="@color/text_2"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/inter"
+            android:text="0.1.0"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_divider" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/inter"
+            android:text="Воспроизведение"
+            android:textColor="@color/text_2"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/inter"
+            android:text="MediaPlayer · скорость и высота"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
     </LinearLayout>
 
 </LinearLayout>
