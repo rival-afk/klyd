@@ -30,85 +30,134 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/spacing_medium">
+            android:paddingStart="@dimen/spacing_medium"
+            android:paddingTop="@dimen/spacing_small"
+            android:paddingEnd="@dimen/spacing_medium"
+            android:paddingBottom="@dimen/spacing_large">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/equalizer_switch"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/set_eq_enabled"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_small"
+                android:paddingBottom="@dimen/spacing_small">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                android:text="@string/set_eq_general"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/set_eq_enabled"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/equalizer_switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
 
             <!-- Preamp -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_medium">
 
                 <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_preamp"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_preamp_slider"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-15.0"
-                    android:valueTo="15.0" />
+                    android:text="@string/set_eq_preamp"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
 
                 <TextView
                     android:id="@+id/eq_preamp_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
+                    android:minWidth="@dimen/eq_ticker_width"
+                    android:gravity="end"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    tools:text="+3,0" />
+
+                <ImageButton
+                    android:id="@+id/eq_preamp_reset"
+                    android:layout_width="@dimen/size_touchable_small"
+                    android:layout_height="@dimen/size_touchable_small"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lbl_reset"
+                    android:src="@drawable/ic_reset_24" />
             </LinearLayout>
 
-            <!-- Bass -->
+            <com.google.android.material.slider.Slider
+                android:id="@+id/eq_preamp_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:stepSize="0.1"
+                android:valueFrom="-15.0"
+                android:valueTo="15.0" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- Bass and treble -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_medium">
 
                 <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_bass"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_bass_slider"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-15.0"
-                    android:valueTo="15.0" />
+                    android:text="@string/set_eq_tone"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <ImageButton
+                    android:id="@+id/eq_tone_reset"
+                    android:layout_width="@dimen/size_touchable_small"
+                    android:layout_height="@dimen/size_touchable_small"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lbl_reset"
+                    android:src="@drawable/ic_reset_24" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_small">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/set_eq_bass"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" />
 
                 <TextView
                     android:id="@+id/eq_bass_ticker"
                     android:layout_width="@dimen/eq_ticker_width"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
+                    android:gravity="end"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    tools:text="+1,5" />
             </LinearLayout>
 
-            <!-- Treble -->
+            <com.google.android.material.slider.Slider
+                android:id="@+id/eq_bass_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:stepSize="0.1"
+                android:valueFrom="-15.0"
+                android:valueTo="15.0" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -116,323 +165,376 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_treble"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_treble_slider"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-15.0"
-                    android:valueTo="15.0" />
+                    android:text="@string/set_eq_treble"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" />
 
                 <TextView
                     android:id="@+id/eq_treble_ticker"
                     android:layout_width="@dimen/eq_ticker_width"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
+                    android:gravity="end"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    tools:text="+0,5" />
             </LinearLayout>
 
+            <com.google.android.material.slider.Slider
+                android:id="@+id/eq_treble_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:stepSize="0.1"
+                android:valueFrom="-15.0"
+                android:valueTo="15.0" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- Eight bands -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_medium"
+                android:paddingBottom="@dimen/spacing_small">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/lbl_equalizer"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <ImageButton
+                    android:id="@+id/eq_bands_reset"
+                    android:layout_width="@dimen/size_touchable_small"
+                    android:layout_height="@dimen/size_touchable_small"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lbl_reset"
+                    android:src="@drawable/ic_reset_24" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <!-- 60 Hz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_0_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_0_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_60"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 150 Hz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_1_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_1_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_150"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 400 Hz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_2_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_2_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_400"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 1 kHz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_3_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_3_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_1k"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 2 kHz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_4_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_4_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_2k"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 4 kHz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_5_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_5_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_4k"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 8 kHz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_6_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_6_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_8k"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+
+                <!-- 16 kHz -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eq_band_7_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        tools:text="+0,0" />
+
+                    <org.rivalafk.klyd.equalizer.VerticalSeekBar
+                        android:id="@+id/eq_band_7_seek"
+                        android:layout_width="@dimen/eq_band_width"
+                        android:layout_height="@dimen/eq_band_height"
+                        android:max="240"
+                        android:progress="120"
+                        android:progressBackgroundTint="?attr/colorOutlineVariant"
+                        android:progressTint="?attr/colorPrimary"
+                        android:splitTrack="false"
+                        android:thumbTint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_eq_band_16k"
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="@dimen/spacing_medium"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- Tempo and pitch -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                android:text="@string/set_eq_bands"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <!-- 60 Hz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_60"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_0_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_0_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 150 Hz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_150"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_1_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_1_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 400 Hz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_400"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_2_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_2_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 1 kHz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_1k"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_3_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_3_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 2 kHz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_2k"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_4_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_4_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 4 kHz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_4k"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_5_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_5_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 8 kHz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_8k"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_6_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_6_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <!-- 16 kHz -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_band_16k"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_band_7_slider"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:stepSize="0.1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
-
-                <TextView
-                    android:id="@+id/eq_band_7_ticker"
-                    android:layout_width="@dimen/eq_ticker_width"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="+0.0 dB" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
+                android:paddingTop="@dimen/spacing_medium"
                 android:text="@string/set_eq_playback"
                 android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-            <!-- Tempo -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_small">
 
                 <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_tempo"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_tempo_slider"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:stepSize="1"
-                    android:valueFrom="50.0"
-                    android:valueTo="200.0" />
+                    android:text="@string/set_eq_tempo"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" />
 
                 <TextView
                     android:id="@+id/eq_tempo_ticker"
                     android:layout_width="@dimen/eq_ticker_width"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:gravity="end"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
                     tools:text="100%" />
             </LinearLayout>
 
-            <!-- Pitch -->
+            <com.google.android.material.slider.Slider
+                android:id="@+id/eq_tempo_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:stepSize="1"
+                android:valueFrom="50.0"
+                android:valueTo="200.0" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -440,28 +542,28 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="@dimen/eq_label_width"
-                    android:layout_height="wrap_content"
-                    android:text="@string/set_eq_pitch"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/eq_pitch_slider"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:stepSize="1"
-                    android:valueFrom="-12.0"
-                    android:valueTo="12.0" />
+                    android:text="@string/set_eq_pitch"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" />
 
                 <TextView
                     android:id="@+id/eq_pitch_ticker"
                     android:layout_width="@dimen/eq_ticker_width"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    tools:text="0" />
+                    android:gravity="end"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    tools:text="0 п/т" />
             </LinearLayout>
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/eq_pitch_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:stepSize="1"
+                android:valueFrom="-12.0"
+                android:valueTo="12.0" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/eq_reset_button"

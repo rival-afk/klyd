@@ -362,6 +362,9 @@
     <!-- Эквалайзер -->
     <string name="set_eq_enabled">Включить эквалайзер</string>
     <string name="set_eq_general">Предусилитель и тембр</string>
+    <string name="set_eq_tone">Бас и высокие частоты</string>
+    <string name="set_eq_enter_value">Введите регулировки</string>
+    <string name="set_eq_enter_value_desc">Введите новое значение для «%s».</string>
     <string name="set_eq_bands">Полосы (Гц)</string>
     <string name="set_eq_playback">Темп и тон</string>
     <string name="set_eq_preamp">Предусилитель</string>

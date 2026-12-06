@@ -501,6 +501,9 @@
     <!-- Equalizer namespace -->
     <string name="set_eq_enabled">Enable equalizer</string>
     <string name="set_eq_general">Preamp and tone</string>
+    <string name="set_eq_tone">Bass and treble</string>
+    <string name="set_eq_enter_value">Enter value</string>
+    <string name="set_eq_enter_value_desc">Enter a new value for %s.</string>
     <string name="set_eq_bands">Bands (Hz)</string>
     <string name="set_eq_playback">Playback speed and pitch</string>
     <string name="set_eq_preamp">Preamp</string>

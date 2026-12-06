@@ -3,6 +3,8 @@
     <!-- Spacing Namespace | Dimens for padding/margin attributes -->
     <dimen name="eq_label_width">88dp</dimen>
     <dimen name="eq_ticker_width">64dp</dimen>
+    <dimen name="eq_band_width">30dp</dimen>
+    <dimen name="eq_band_height">220dp</dimen>
 
     <dimen name="spacing_tiny">4dp</dimen>
     <dimen name="spacing_small">8dp</dimen>

@@ -18,57 +18,137 @@
 
 package org.rivalafk.klyd.equalizer
 
+import android.annotation.SuppressLint
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
+import android.widget.EditText
+import android.widget.SeekBar
 import android.widget.TextView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentEqualizerBinding
 import org.rivalafk.klyd.playback.PlaybackSettings
-import org.rivalafk.klyd.playback.replaygain.formatDb
 import org.rivalafk.klyd.ui.ViewBindingFragment
 
-/** The equalizer tab: preamp, bass, treble, eight bands, tempo and pitch. */
+/** The equalizer tab: preamp, tone, eight vertical bands, tempo and pitch. */
 @AndroidEntryPoint
 class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
     @Inject lateinit var playbackSettings: PlaybackSettings
 
+    private val bandSeeks = arrayOfNulls<VerticalSeekBar>(BAND_COUNT)
+    private val bandValues = arrayOfNulls<TextView>(BAND_COUNT)
+
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentEqualizerBinding.inflate(inflater)
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onBindingCreated(binding: FragmentEqualizerBinding, savedInstanceState: Bundle?) {
         binding.equalizerSwitch.isChecked = playbackSettings.equalizerEnabled
         binding.equalizerSwitch.setOnCheckedChangeListener { _, checked ->
             playbackSettings.equalizerEnabled = checked
         }
 
-        bindDb(binding.eqPreampSlider, binding.eqPreampTicker, playbackSettings.equalizerPreAmp) {
-            playbackSettings.equalizerPreAmp = it
+        bindGain(
+            binding.eqPreampSlider,
+            binding.eqPreampTicker,
+            playbackSettings.equalizerPreAmp,
+            getString(R.string.set_eq_preamp),
+        ) { playbackSettings.equalizerPreAmp = it }
+
+        bindGain(
+            binding.eqBassSlider,
+            binding.eqBassTicker,
+            playbackSettings.equalizerBass,
+            getString(R.string.set_eq_bass),
+        ) { playbackSettings.equalizerBass = it }
+
+        bindGain(
+            binding.eqTrebleSlider,
+            binding.eqTrebleTicker,
+            playbackSettings.equalizerTreble,
+            getString(R.string.set_eq_treble),
+        ) { playbackSettings.equalizerTreble = it }
+
+        binding.eqPreampReset.setOnClickListener {
+            binding.eqPreampSlider.value = 0f
+            playbackSettings.equalizerPreAmp = 0f
         }
-        bindDb(binding.eqBassSlider, binding.eqBassTicker, playbackSettings.equalizerBass) {
-            playbackSettings.equalizerBass = it
-        }
-        bindDb(binding.eqTrebleSlider, binding.eqTrebleTicker, playbackSettings.equalizerTreble) {
-            playbackSettings.equalizerTreble = it
+        binding.eqToneReset.setOnClickListener {
+            binding.eqBassSlider.value = 0f
+            binding.eqTrebleSlider.value = 0f
+            playbackSettings.equalizerBass = 0f
+            playbackSettings.equalizerTreble = 0f
         }
 
-        val bands = playbackSettings.equalizerBands
-        for (index in 0 until 8) {
-            val slider =
-                requireView().findViewById<Slider>(
-                    resources.getIdentifier("eq_band_${index}_slider", "id", requireContext().packageName)
-                )
-            val ticker =
-                requireView().findViewById<TextView>(
-                    resources.getIdentifier("eq_band_${index}_ticker", "id", requireContext().packageName)
-                )
-            bindDb(slider, ticker, bands[index]) {
-                val current = playbackSettings.equalizerBands
-                current[index] = it
-                playbackSettings.equalizerBands = current
+        val gains = playbackSettings.equalizerBands
+        for (index in 0 until BAND_COUNT) {
+            val seek =
+                requireView()
+                    .findViewById<VerticalSeekBar>(
+                        resources.getIdentifier(
+                            "eq_band_${index}_seek",
+                            "id",
+                            requireContext().packageName,
+                        )
+                    )
+            val value =
+                requireView()
+                    .findViewById<TextView>(
+                        resources.getIdentifier(
+                            "eq_band_${index}_value",
+                            "id",
+                            requireContext().packageName,
+                        )
+                    )
+            bandSeeks[index] = seek
+            bandValues[index] = value
+
+            seek.max = BAND_MAX_PROGRESS
+            seek.progress = gainToProgress(gains[index])
+            value.text = formatGain(gains[index])
+            seek.setOnSeekBarChangeListener(
+                object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                        val gain = progressToGain(progress)
+                        value.text = formatGain(gain)
+                        if (fromUser) {
+                            val bands = playbackSettings.equalizerBands
+                            bands[index] = gain
+                            playbackSettings.equalizerBands = bands
+                        }
+                    }
+
+                    override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+                    override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+                }
+            )
+            value.setOnClickListener {
+                showValueDialog(
+                    title = getString(BAND_LABELS[index]),
+                    current = progressToGain(seek.progress),
+                    min = -12f,
+                    max = 12f,
+                ) { newValue ->
+                    seek.progress = gainToProgress(newValue)
+                    val bands = playbackSettings.equalizerBands
+                    bands[index] = newValue
+                    playbackSettings.equalizerBands = bands
+                }
             }
+        }
+
+        binding.eqBandsReset.setOnClickListener {
+            for (index in 0 until BAND_COUNT) {
+                bandSeeks[index]?.progress = gainToProgress(0f)
+            }
+            playbackSettings.equalizerBands = FloatArray(BAND_COUNT)
         }
 
         bindTempo(binding.eqTempoSlider, binding.eqTempoTicker)
@@ -77,24 +157,16 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         binding.eqResetButton.setOnClickListener {
             playbackSettings.equalizerEnabled = false
             binding.equalizerSwitch.isChecked = false
-            listOf(binding.eqPreampSlider, binding.eqBassSlider, binding.eqTrebleSlider).forEach {
-                it.value = 0f
-            }
-            for (index in 0 until 8) {
-                requireView()
-                    .findViewById<Slider>(
-                        resources.getIdentifier(
-                            "eq_band_${index}_slider",
-                            "id",
-                            requireContext().packageName,
-                        ),
-                    )
-                    .value = 0f
-            }
+            binding.eqPreampSlider.value = 0f
+            binding.eqBassSlider.value = 0f
+            binding.eqTrebleSlider.value = 0f
             playbackSettings.equalizerPreAmp = 0f
             playbackSettings.equalizerBass = 0f
             playbackSettings.equalizerTreble = 0f
-            playbackSettings.equalizerBands = FloatArray(8)
+            for (index in 0 until BAND_COUNT) {
+                bandSeeks[index]?.progress = gainToProgress(0f)
+            }
+            playbackSettings.equalizerBands = FloatArray(BAND_COUNT)
             binding.eqTempoSlider.value = 100f
             binding.eqPitchSlider.value = 0f
             playbackSettings.tempoPercent = 100
@@ -102,12 +174,24 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         }
     }
 
-    private fun bindDb(slider: Slider, ticker: TextView, value: Float, onChange: (Float) -> Unit) {
+    private fun bindGain(
+        slider: Slider,
+        ticker: TextView,
+        value: Float,
+        title: String,
+        onChange: (Float) -> Unit,
+    ) {
         slider.value = value.coerceIn(slider.valueFrom, slider.valueTo)
-        ticker.text = value.formatDb(requireContext())
+        ticker.text = formatGain(slider.value)
         slider.addOnChangeListener { _, newValue, fromUser ->
-            ticker.text = newValue.formatDb(requireContext())
+            ticker.text = formatGain(newValue)
             if (fromUser) {
+                onChange(newValue)
+            }
+        }
+        ticker.setOnClickListener {
+            showValueDialog(title, slider.value, slider.valueFrom, slider.valueTo) { newValue ->
+                slider.value = newValue.coerceIn(slider.valueFrom, slider.valueTo)
                 onChange(newValue)
             }
         }
@@ -128,17 +212,79 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
     private fun bindPitch(slider: Slider, ticker: TextView) {
         val value = playbackSettings.pitchSemitones
         slider.value = value.coerceIn(slider.valueFrom, slider.valueTo)
-        ticker.text = getString(R.string.fmt_eq_pitch, value.toInt())
+        ticker.text = formatPitch(value)
         slider.addOnChangeListener { _, newValue, fromUser ->
-            ticker.text =
-                if (newValue.toInt() == 0) {
-                    getString(R.string.fmt_eq_pitch_neutral)
-                } else {
-                    getString(R.string.fmt_eq_pitch, newValue.toInt())
-                }
+            ticker.text = formatPitch(newValue)
             if (fromUser) {
                 playbackSettings.pitchSemitones = newValue
             }
         }
+    }
+
+    private fun showValueDialog(
+        title: String,
+        current: Float,
+        min: Float,
+        max: Float,
+        onSet: (Float) -> Unit,
+    ) {
+        val input =
+            EditText(requireContext()).apply {
+                inputType =
+                    InputType.TYPE_CLASS_NUMBER or
+                        InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                        InputType.TYPE_NUMBER_FLAG_SIGNED
+                setText(String.format(Locale.getDefault(), "%.1f", current))
+                setSelection(text.length)
+            }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.set_eq_enter_value)
+            .setMessage(getString(R.string.set_eq_enter_value_desc, title))
+            .setView(input)
+            .setPositiveButton(R.string.lbl_ok) { _, _ ->
+                val parsed =
+                    input.text
+                        .toString()
+                        .replace(',', '.')
+                        .toFloatOrNull()
+                        ?.coerceIn(min, max)
+                if (parsed != null) {
+                    onSet(parsed)
+                }
+            }
+            .setNegativeButton(R.string.lbl_cancel, null)
+            .show()
+    }
+
+    private fun formatGain(value: Float) =
+        String.format(Locale.getDefault(), "%+.1f", value)
+
+    private fun formatPitch(value: Float): String =
+        if (value.roundToInt() == 0) {
+            getString(R.string.fmt_eq_pitch_neutral)
+        } else {
+            getString(R.string.fmt_eq_pitch, value.roundToInt())
+        }
+
+    private fun gainToProgress(gain: Float) =
+        (((gain.coerceIn(-12f, 12f) + 12f) / 24f) * BAND_MAX_PROGRESS).roundToInt()
+
+    private fun progressToGain(progress: Int) =
+        (progress.toFloat() / BAND_MAX_PROGRESS * 24f) - 12f
+
+    private companion object {
+        const val BAND_COUNT = 8
+        const val BAND_MAX_PROGRESS = 240
+        val BAND_LABELS =
+            intArrayOf(
+                R.string.set_eq_band_60,
+                R.string.set_eq_band_150,
+                R.string.set_eq_band_400,
+                R.string.set_eq_band_1k,
+                R.string.set_eq_band_2k,
+                R.string.set_eq_band_4k,
+                R.string.set_eq_band_8k,
+                R.string.set_eq_band_16k,
+            )
     }
 }
