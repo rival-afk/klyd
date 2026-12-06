@@ -129,7 +129,7 @@ constructor() : BaseAudioProcessor() {
     }
 
     private class Dsp(config: EqualizerConfig, sampleRate: Float, channels: Int) {
-        private val filters: Array<Biquad>
+        private val filters: Array<Array<Biquad>>
         private val preamp = 10f.pow(config.preampDb / 20f)
 
         init {

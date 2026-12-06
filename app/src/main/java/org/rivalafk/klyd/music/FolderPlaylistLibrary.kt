@@ -53,7 +53,7 @@ class FolderPlaylistLibrary private constructor(
     private val delegate: MutableLibrary,
     private val root: Components,
     private val scopedSongs: List<Song>,
-    private val folderCovers: Map<Path, FolderCover>,
+    private val folderCovers: Map<Path, FolderCover?>,
 ) : MutableLibrary by delegate {
     private val naming = Naming.simple()
     private val songUids = scopedSongs.map { it.uid }.toSet()
@@ -151,7 +151,9 @@ class FolderPlaylistLibrary private constructor(
                     songs
                         .map { it.path.directory }
                         .distinct()
-                        .associateWith { directory -> FolderCovers.find(context, directory) }
+                        .associateWith { directory ->
+                            FolderCovers.find(context, directory.components)
+                        }
                 FolderPlaylistLibrary(delegate, root, songs, covers)
             }
     }
