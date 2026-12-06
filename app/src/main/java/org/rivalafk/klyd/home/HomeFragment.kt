@@ -260,6 +260,10 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
     private fun updateCurrentTab(tabType: MusicType) {
         val binding = requireBinding()
 
+        // The equalizer tab has no sortable list.
+        binding.homeNormalToolbar.menu.findItem(R.id.action_sort)?.isVisible =
+            tabType != MusicType.EQUALIZER
+
         // Update the scrolling view in AppBarLayout to align with the current tab's
         // scrolling state. This prevents the lift state from being confused as one
         // goes between different tabs.
