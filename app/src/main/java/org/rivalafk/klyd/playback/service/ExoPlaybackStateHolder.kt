@@ -29,6 +29,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.BaseRenderer
@@ -701,7 +702,9 @@ class ExoPlaybackStateHolder(
         fun create(): ExoPlaybackStateHolder {
             val audioSink =
                 DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(equalizerProcessor, replayGainProcessor))
+                    .setAudioProcessors(
+                        arrayOf<AudioProcessor>(equalizerProcessor, replayGainProcessor)
+                    )
                     .build()
             // Since Klyd is a music player, only specify an audio renderer to save
             // battery/apk size/cache size

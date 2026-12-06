@@ -10,7 +10,7 @@
     <style name="Theme.Klyd.App" parent="Theme.Klyd.Base" />
 
     <style name="Theme.Klyd.Widget" parent="@android:style/Theme.DeviceDefault.DayNight">
-        <item name="colorPrimary">?android:attr/colorAccent</item>
+        <item name="colorPrimary">#3D3D3D</item>
         <item name="colorOnPrimary">?attr/colorSurface</item>
 
         <item name="colorSurface">@color/widget_surface</item>

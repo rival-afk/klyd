@@ -10,9 +10,9 @@
     <color name="chrome_transparent_ish">#01ffffff</color>
 
     <!-- Replicate extra theme values for widgets -->
-    <color name="widget_surface">@color/material_dynamic_primary95</color>
-    <color name="widget_surface_inverse">@color/material_dynamic_neutral20</color>
-    <color name="widget_on_surface_inverse">@color/material_dynamic_neutral95</color>
+    <color name="widget_surface">#F2F2F2</color>
+    <color name="widget_surface_inverse">#303030</color>
+    <color name="widget_on_surface_inverse">#F5F5F5</color>
 
-    <color name="dynamic_primary">@color/m3_ref_palette_dynamic_primary40</color>
+    <color name="dynamic_primary">#1C1C1C</color>
 </resources>

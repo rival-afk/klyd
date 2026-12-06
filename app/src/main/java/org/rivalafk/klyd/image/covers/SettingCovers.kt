@@ -45,7 +45,7 @@ interface SettingCovers {
 
     companion object {
         suspend fun immutable(context: Context): Covers<FDCover> =
-            ChainedCovers(
+            ChainedCovers<FDCover, FDCover>(
                 StoredCovers(CoverStorage.at(context.coversDir())),
                 FSCovers(context),
                 FolderCovers(context),
