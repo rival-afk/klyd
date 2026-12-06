@@ -2,7 +2,6 @@
 <resources>
     <!-- Strict monochrome palette: only black, white and gray. -->
     <style name="Theme.Klyd.Mono" parent="Theme.Klyd.Base">
-        <item name="colorSurfaceTint">@android:color/transparent</item>
         <item name="colorPrimary">#1C1C1C</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">#E0E0E0</item>

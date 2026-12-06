@@ -11,7 +11,9 @@
 
     <org.rivalafk.klyd.ui.CoordinatorAppBarLayout
         android:id="@+id/home_appbar"
-        style="@style/Widget.Klyd.AppBarLayout">
+        style="@style/Widget.Klyd.AppBarLayout"
+        android:background="?attr/colorSurface"
+        app:liftOnScroll="false">
 
         <org.rivalafk.klyd.ui.MultiToolbar
             android:id="@+id/home_toolbar"
