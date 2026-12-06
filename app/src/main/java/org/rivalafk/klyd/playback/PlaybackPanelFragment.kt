@@ -19,7 +19,6 @@
 package org.rivalafk.klyd.playback
 
 import android.annotation.SuppressLint
-import android.graphics.drawable.TransitionDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -27,7 +26,6 @@ import android.view.MenuItem
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
@@ -161,6 +159,10 @@ class PlaybackPanelFragment :
         }
         binding.playbackSkipNext.setOnClickListener { playbackModel.next() }
         binding.playbackShuffle.setOnClickListener { playbackModel.toggleShuffled() }
+        // Dragging the sheet can turn into a long-press on these buttons, which shows a
+        // system tooltip over the controls. Consume long presses instead.
+        binding.playbackRepeat.setOnLongClickListener { true }
+        binding.playbackShuffle.setOnLongClickListener { true }
         binding.playbackMore?.setOnClickListener {
             playbackModel.song.value?.let {
                 listModel.openMenu(R.menu.playback_song, it, PlaySong.ByItself)
@@ -268,10 +270,8 @@ class PlaybackPanelFragment :
         repeatButton.isChecked = repeatMode != RepeatMode.NONE
         val iconRes = repeatMode.icon
         if (repeatIconRes != iconRes) {
-            val oldIconRes = repeatIconRes
             repeatIconRes = iconRes
-            setIconAnimated(repeatButton, iconRes, oldIconRes)
-            pulse(repeatButton)
+            animateIconChange(repeatButton, iconRes)
         }
     }
 
@@ -290,45 +290,30 @@ class PlaybackPanelFragment :
                 R.drawable.ic_shuffle_off_24
             }
         if (shuffleIconRes != iconRes) {
-            val oldIconRes = shuffleIconRes
             shuffleIconRes = iconRes
-            setIconAnimated(shuffleButton, iconRes, oldIconRes)
-            pulse(shuffleButton)
+            animateIconChange(shuffleButton, iconRes)
         }
     }
 
-    /** Cross-fade the button icon instead of swapping it in a single frame. */
-    private fun setIconAnimated(
-        button: MaterialButton,
-        @DrawableRes iconRes: Int,
-        @DrawableRes oldIconRes: Int?,
-    ) {
-        val newIcon = ContextCompat.getDrawable(button.context, iconRes) ?: return
-        val oldIcon = oldIconRes?.let { ContextCompat.getDrawable(button.context, it) }
-        if (oldIcon == null) {
-            button.icon = newIcon
-            return
-        }
-        val transition =
-            TransitionDrawable(arrayOf(oldIcon, newIcon)).apply { isCrossFadeEnabled = true }
-        button.icon = transition
-        transition.startTransition(ICON_FADE_MS)
-        button.postDelayed({
-            if (button.icon === transition) {
-                button.icon = newIcon
-            }
-        }, ICON_FADE_MS.toLong() + 40L)
-    }
-
-    /** A slower press-like pulse so the state change does not look abrupt. */
-    private fun pulse(view: View) {
-        view.animate().cancel()
-        view.animate()
-            .scaleX(0.9f)
-            .scaleY(0.9f)
-            .setDuration(PULSE_IN_MS)
+    /**
+     * Gently shrink/fade the button, swap the icon at the midpoint and ease back. Keeps the
+     * MaterialButton's measured icon size intact, unlike a TransitionDrawable.
+     */
+    private fun animateIconChange(button: MaterialButton, @DrawableRes iconRes: Int) {
+        button.animate().cancel()
+        button.animate()
+            .scaleX(0.86f)
+            .scaleY(0.86f)
+            .alpha(0.6f)
+            .setDuration(ICON_SWAP_IN_MS)
             .withEndAction {
-                view.animate().scaleX(1f).scaleY(1f).setDuration(PULSE_OUT_MS).start()
+                button.setIconResource(iconRes)
+                button.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(ICON_SWAP_OUT_MS)
+                    .start()
             }
             .start()
     }
@@ -434,8 +419,7 @@ class PlaybackPanelFragment :
     }
 
     private companion object {
-        const val ICON_FADE_MS = 420
-        const val PULSE_IN_MS = 160L
-        const val PULSE_OUT_MS = 340L
+        const val ICON_SWAP_IN_MS = 240L
+        const val ICON_SWAP_OUT_MS = 360L
     }
 }

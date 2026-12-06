@@ -242,15 +242,21 @@ class FolderPlaylistLibrary private constructor(
                         .thenByDescending { it.addedMs }
                 )
             val kept = mutableListOf<Pair<Song, TrackKey>>()
+            // Bucket by first normalized characters to avoid a full O(n^2) scan on large libraries.
+            val buckets = mutableMapOf<String, MutableList<Pair<Song, TrackKey>>>()
             for (song in sorted) {
                 val key = keyOf(song)
+                val bucketKey = key.title.take(1) + "|" + key.artists.take(1)
+                val bucket = buckets.getOrPut(bucketKey) { mutableListOf() }
                 val duplicate =
-                    kept.any { (_, existing) ->
+                    bucket.any { (_, existing) ->
                         similar(existing.title, key.title) &&
                             similar(existing.artists, key.artists)
                     }
                 if (!duplicate) {
-                    kept += song to key
+                    val entry = song to key
+                    bucket += entry
+                    kept += entry
                 }
             }
             return kept.map { it.first }

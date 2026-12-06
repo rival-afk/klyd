@@ -28,6 +28,7 @@ import android.widget.TextView
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
+import com.google.android.material.transition.MaterialSharedAxis
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
@@ -44,6 +45,14 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
 
     private val bandSeeks = arrayOfNulls<VerticalSeekBar>(BAND_COUNT)
     private val bandValues = arrayOfNulls<TextView>(BAND_COUNT)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true)
+        returnTransition = MaterialSharedAxis(MaterialSharedAxis.X, false)
+        exitTransition = MaterialSharedAxis(MaterialSharedAxis.X, false)
+        reenterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true)
+    }
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentEqualizerBinding.inflate(inflater)
@@ -218,6 +227,19 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                 playbackSettings.tempoPercent = newValue.toInt()
             }
         }
+        ticker.setOnClickListener {
+            showValueDialog(
+                getString(R.string.set_eq_tempo),
+                slider.value,
+                slider.valueFrom,
+                slider.valueTo,
+                "%",
+                decimals = 0,
+            ) { newValue ->
+                slider.value = newValue.coerceIn(slider.valueFrom, slider.valueTo)
+                playbackSettings.tempoPercent = newValue.roundToInt()
+            }
+        }
     }
 
     private fun bindPitch(slider: Slider, ticker: TextView) {
@@ -230,6 +252,19 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                 playbackSettings.pitchSemitones = newValue
             }
         }
+        ticker.setOnClickListener {
+            showValueDialog(
+                getString(R.string.set_eq_pitch),
+                slider.value,
+                slider.valueFrom,
+                slider.valueTo,
+                getString(R.string.lbl_semitones),
+                decimals = 1,
+            ) { newValue ->
+                slider.value = newValue.coerceIn(slider.valueFrom, slider.valueTo)
+                playbackSettings.pitchSemitones = newValue
+            }
+        }
     }
 
     private fun showValueDialog(
@@ -238,12 +273,13 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         min: Float,
         max: Float,
         unit: String,
+        decimals: Int = 1,
         onSet: (Float) -> Unit,
     ) {
         val view = layoutInflater.inflate(R.layout.dialog_eq_value, null)
         val input = view.findViewById<EditText>(R.id.eq_value_input)
         view.findViewById<TextView>(R.id.eq_value_unit).text = unit
-        input.setText(String.format(Locale.getDefault(), "%.1f", current))
+        input.setText(String.format(Locale.getDefault(), "%.${decimals}f", current))
         input.setSelection(input.text.length)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.set_eq_enter_value)
@@ -268,10 +304,10 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         String.format(Locale.getDefault(), "%+.1f", value)
 
     private fun formatPitch(value: Float): String =
-        if (value.roundToInt() == 0) {
+        if (kotlin.math.abs(value) < 0.05f) {
             getString(R.string.fmt_eq_pitch_neutral)
         } else {
-            getString(R.string.fmt_eq_pitch, value.roundToInt())
+            getString(R.string.fmt_eq_pitch, value)
         }
 
     private fun gainToProgress(gain: Float) =

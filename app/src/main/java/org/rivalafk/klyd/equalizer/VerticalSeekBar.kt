@@ -81,15 +81,24 @@ constructor(
             return false
         }
         when (event.action) {
-            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
+                updateProgress(event.y)
+                return true
+            }
             MotionEvent.ACTION_MOVE -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
                 updateProgress(event.y)
                 return true
             }
             MotionEvent.ACTION_UP -> {
                 updateProgress(event.y)
+                parent?.requestDisallowInterceptTouchEvent(false)
                 performClick()
                 return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
             }
         }
         return super.onTouchEvent(event)

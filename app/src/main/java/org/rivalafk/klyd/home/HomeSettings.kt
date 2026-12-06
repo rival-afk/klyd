@@ -70,6 +70,13 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
         get() = sharedPreferences.getBoolean(getString(R.string.set_key_hide_collaborators), false)
 
     override fun migrate() {
+        // Klyd 1.0 keeps only Songs, Playlists and Artists in the home tab bar. Reset any
+        // older tab configuration once.
+        if (!sharedPreferences.contains(KEY_TABS_V2)) {
+            homeTabs = unlikelyToBeNull(Tab.fromIntCode(Tab.SEQUENCE_DEFAULT))
+            sharedPreferences.edit { putBoolean(KEY_TABS_V2, true).apply() }
+        }
+
         if (sharedPreferences.contains(OLD_KEY_LIB_TABS)) {
             L.d("Migrating tab setting")
             val oldTabs =
@@ -103,5 +110,6 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
 
     companion object {
         const val OLD_KEY_LIB_TABS = "klyd_lib_tabs"
+        const val KEY_TABS_V2 = "klyd_tabs_v2"
     }
 }

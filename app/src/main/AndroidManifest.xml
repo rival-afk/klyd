@@ -36,7 +36,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Klyd.Mono"
         android:appCategory="audio"
-        android:enableOnBackInvokedCallback="true"
+        android:enableOnBackInvokedCallback="false"
         tools:ignore="UnusedAttribute">
 
         <meta-data android:name="com.google.android.gms.car.application"

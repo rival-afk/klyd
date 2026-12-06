@@ -382,8 +382,9 @@
     <string name="set_eq_tempo">Темп</string>
     <string name="set_eq_pitch">Тон</string>
     <string name="fmt_eq_tempo">%d%%</string>
-    <string name="fmt_eq_pitch">%+d п/т</string>
-    <string name="fmt_eq_pitch_neutral">0 п/т</string>
+    <string name="fmt_eq_pitch">%+.1f п/т</string>
+    <string name="fmt_eq_pitch_neutral">0,0 п/т</string>
     <string name="set_eq_value_hint">Значение</string>
     <string name="lbl_db">дБ</string>
+    <string name="lbl_semitones">п/т</string>
 </resources>

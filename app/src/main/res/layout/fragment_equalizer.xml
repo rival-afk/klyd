@@ -562,7 +562,7 @@
                 android:id="@+id/eq_pitch_slider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:stepSize="1"
+                android:stepSize="0.1"
                 android:valueFrom="-12.0"
                 android:valueTo="12.0" />
 
