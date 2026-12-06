@@ -139,6 +139,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                     current = progressToGain(seek.progress),
                     min = -12f,
                     max = 12f,
+                    unit = getString(R.string.lbl_db),
                 ) { newValue ->
                     seek.progress = gainToProgress(newValue)
                     val bands = playbackSettings.equalizerBands
@@ -194,7 +195,13 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
             }
         }
         ticker.setOnClickListener {
-            showValueDialog(title, slider.value, slider.valueFrom, slider.valueTo) { newValue ->
+            showValueDialog(
+                title,
+                slider.value,
+                slider.valueFrom,
+                slider.valueTo,
+                getString(R.string.lbl_db),
+            ) { newValue ->
                 slider.value = newValue.coerceIn(slider.valueFrom, slider.valueTo)
                 onChange(newValue)
             }
@@ -230,21 +237,18 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         current: Float,
         min: Float,
         max: Float,
+        unit: String,
         onSet: (Float) -> Unit,
     ) {
-        val input =
-            EditText(requireContext()).apply {
-                inputType =
-                    InputType.TYPE_CLASS_NUMBER or
-                        InputType.TYPE_NUMBER_FLAG_DECIMAL or
-                        InputType.TYPE_NUMBER_FLAG_SIGNED
-                setText(String.format(Locale.getDefault(), "%.1f", current))
-                setSelection(text.length)
-            }
+        val view = layoutInflater.inflate(R.layout.dialog_eq_value, null)
+        val input = view.findViewById<EditText>(R.id.eq_value_input)
+        view.findViewById<TextView>(R.id.eq_value_unit).text = unit
+        input.setText(String.format(Locale.getDefault(), "%.1f", current))
+        input.setSelection(input.text.length)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.set_eq_enter_value)
             .setMessage(getString(R.string.set_eq_enter_value_desc, title))
-            .setView(input)
+            .setView(view)
             .setPositiveButton(R.string.lbl_ok) { _, _ ->
                 val parsed =
                     input.text

@@ -70,82 +70,26 @@ private constructor(context: Context, val data: StackCoverComposition, size: Siz
 
     override fun compose(bitmaps: List<Bitmap>, size: Int, random: Random): Bitmap {
         val sizef = size.toFloat()
-        val cornerRadius =
-            min(sizef * data.cornerRadiusRatio, sizef * ComposeCoverDefaults.MAX_CORNER_RATIO)
-        val gapWidthPx =
-            max(
-                sizef * ComposeCoverDefaults.GAP_RATIO,
-                cornerRadius * ComposeCoverDefaults.MIN_GAP_CORNER_RATIO,
-            )
-        val zOrder = seededZOrder(bitmaps.size, random)
+        val gap = max(sizef * 0.018f, 2f)
+        val cell = (sizef - gap * 3f) / 2f
         val result = createBitmap(size, size)
         val canvas = Canvas(result)
         canvas.drawColor(data.backgroundColor)
-        // this is how much we will overlap covers onto eachother
-        val overlapSize = (sizef * ComposeCoverDefaults.COVER_SIZE_PERCENT).coerceAtMost(sizef)
-        // in turn this is the visible fraction we will get of a cover post-overlap
-        val visibleSize = sizef - overlapSize
-        // by dividing it by 2 you uhhhhhhhh...hm....
-        // this is a hard-coded constant derived when i was deslopping gpt output knowing
-        // that we will always have 4 covers. specifically its the simplification of
-        // (lastIndex - 1) = (3 - 1) = 2.
-        // without this i can only fit at most 2ish covers in
-        // this is why i dont want raw unreviewed ai slop in the codebase btw. lesson learned
-        val maxStep = visibleSize / 2
-        // re-adjust our corner radius by the actual width of the gap
-        // (this makes corners proportional, i do this elsewhere and it looks nice)
-        val innerRadius = (cornerRadius - gapWidthPx).coerceAtLeast(0f)
-        for (stackIndex in bitmaps.indices) {
-            val imageIndex = zOrder[stackIndex]
-            val bitmap = bitmaps[imageIndex]
-
-            // move diagonally, the more we move in x the more we should offset in y
-            val offsetX = stackIndex * maxStep
-            val offsetY = visibleSize - offsetX // x = y here
-
-            // base frame for gap
-            val baseRect =
-                RectF(
-                    offsetX,
-                    offsetY - visibleSize,
-                    offsetX + sizef,
-                    offsetY - visibleSize + sizef,
-                )
-            // possible adjusted frame
-            val coverRect = RectF(baseRect)
-
-            val hasGap = stackIndex > 0 && gapWidthPx > 0f
-            if (hasGap) {
-                // draw gap
-                val gapPath = teardrop(baseRect, cornerRadius)
-                canvas.drawPath(gapPath, gapPaint)
-                // adjust cover accordingly to compensate
-                coverRect.left += gapWidthPx
-                coverRect.bottom -= gapWidthPx
-            }
-
-            // draw cover on map
-            val savedLayer = canvas.saveLayer(coverRect, null)
-            val maskPath = teardrop(coverRect, if (hasGap) innerRadius else 0f)
-            canvas.drawPath(maskPath, coverPaint)
-            // special flags to avoid weird outlines
-            coverPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            drawBitmapCover(canvas, bitmap, coverRect, coverPaint)
-            coverPaint.xfermode = null
-            canvas.restoreToCount(savedLayer)
-        }
-
-        return result
-    }
-
-    private fun teardrop(rect: RectF, radius: Float) =
-        Path().apply {
-            addRoundRect(
-                rect,
-                floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, radius, radius),
-                Path.Direction.CW,
+        for (index in 0 until 4) {
+            val bitmap = bitmaps[index % bitmaps.size]
+            val column = index % 2
+            val row = index / 2
+            val left = gap + column * (cell + gap)
+            val top = gap + row * (cell + gap)
+            drawBitmapCover(
+                canvas,
+                bitmap,
+                RectF(left, top, left + cell, top + cell),
+                coverPaint,
             )
         }
+        return result
+    }
 
     class Factory @Inject constructor() : Fetcher.Factory<StackCoverComposition> {
         override fun create(

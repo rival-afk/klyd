@@ -186,9 +186,17 @@ constructor(
 
     override fun onCustomAction(action: String, extras: Bundle?) {
         super.onCustomAction(action, extras)
-        // Service already handles intents from the old notification actions, easier to
-        // plug into that system.
-        context.sendBroadcast(Intent(action))
+        // Handle the dynamic-island/notification actions directly instead of routing them through
+        // a broadcast, which added a visible delay to repeat/shuffle state updates.
+        when (action) {
+            PlaybackActions.ACTION_INC_REPEAT_MODE -> {
+                playbackManager.repeatMode(playbackManager.repeatMode.increment())
+            }
+            PlaybackActions.ACTION_INVERT_SHUFFLE -> {
+                playbackManager.shuffled(!playbackManager.isShuffled)
+            }
+            else -> context.sendBroadcast(Intent(action))
+        }
     }
 
     private fun expandUidIntoCommand(

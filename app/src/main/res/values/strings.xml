@@ -523,4 +523,6 @@
     <string name="fmt_eq_tempo">%d%%</string>
     <string name="fmt_eq_pitch">%+d st</string>
     <string name="fmt_eq_pitch_neutral">0 st</string>
+    <string name="set_eq_value_hint">Value</string>
+    <string name="lbl_db">dB</string>
 </resources>

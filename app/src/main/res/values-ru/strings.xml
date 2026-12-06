@@ -384,4 +384,6 @@
     <string name="fmt_eq_tempo">%d%%</string>
     <string name="fmt_eq_pitch">%+d п/т</string>
     <string name="fmt_eq_pitch_neutral">0 п/т</string>
+    <string name="set_eq_value_hint">Значение</string>
+    <string name="lbl_db">дБ</string>
 </resources>
