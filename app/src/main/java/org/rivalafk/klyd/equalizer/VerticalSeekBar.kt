@@ -20,13 +20,16 @@ package org.rivalafk.klyd.equalizer
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.MotionEvent
 import androidx.appcompat.widget.AppCompatSeekBar
+import kotlin.math.roundToInt
+import org.rivalafk.klyd.util.getAttrColorCompat
 
 /**
- * A SeekBar drawn vertically. Based on the well-known Canvas-rotation approach, with touch
- * coordinates translated back into the horizontal SeekBar coordinate space.
+ * A SeekBar drawn vertically with a thin track and a round thumb. Touch handling maps the
+ * vertical position directly to [progress], so it does not rely on Canvas rotation quirks.
  */
 class VerticalSeekBar
 @JvmOverloads
@@ -35,15 +38,42 @@ constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = androidx.appcompat.R.attr.seekBarStyle,
 ) : AppCompatSeekBar(context, attrs, defStyleAttr) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(heightMeasureSpec, widthMeasureSpec)
-        setMeasuredDimension(measuredHeight, measuredWidth)
-    }
+    private val density = resources.displayMetrics.density
+    private val trackWidth = 3f * density
+    private val thumbRadius = 7f * density
+    private val edgeInset = thumbRadius + 2f * density
+
+    private val trackPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color =
+                context
+                    .getAttrColorCompat(com.google.android.material.R.attr.colorOutlineVariant)
+                    .defaultColor
+            style = Paint.Style.STROKE
+            strokeWidth = trackWidth
+            strokeCap = Paint.Cap.ROUND
+        }
+
+    private val thumbPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color =
+                context
+                    .getAttrColorCompat(com.google.android.material.R.attr.colorPrimary)
+                    .defaultColor
+            style = Paint.Style.FILL
+        }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.rotate(-90f)
-        canvas.translate(-height.toFloat(), 0f)
-        super.onDraw(canvas)
+        val centerX = width / 2f
+        val top = edgeInset
+        val bottom = height - edgeInset
+        if (bottom <= top) {
+            return
+        }
+        canvas.drawLine(centerX, top, centerX, bottom, trackPaint)
+        val fraction = if (max == 0) 0f else progress.toFloat() / max
+        val thumbY = bottom - fraction * (bottom - top)
+        canvas.drawCircle(centerX, thumbY, thumbRadius, thumbPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -52,14 +82,13 @@ constructor(
         }
         when (event.action) {
             MotionEvent.ACTION_DOWN,
-            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_MOVE -> {
+                updateProgress(event.y)
+                return true
+            }
             MotionEvent.ACTION_UP -> {
-                progress =
-                    (max - (max * event.y / height).toInt()).coerceIn(0, max)
-                onSizeChanged(width, height, 0, 0)
-                if (event.action == MotionEvent.ACTION_UP) {
-                    performClick()
-                }
+                updateProgress(event.y)
+                performClick()
                 return true
             }
         }
@@ -69,5 +98,15 @@ constructor(
     override fun performClick(): Boolean {
         super.performClick()
         return true
+    }
+
+    private fun updateProgress(y: Float) {
+        val top = edgeInset
+        val bottom = height - edgeInset
+        if (bottom <= top || max == 0) {
+            return
+        }
+        val fraction = ((bottom - y) / (bottom - top)).coerceIn(0f, 1f)
+        progress = (fraction * max).roundToInt()
     }
 }
