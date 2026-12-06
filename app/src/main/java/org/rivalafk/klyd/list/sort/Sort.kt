@@ -381,46 +381,47 @@ data class Sort(val mode: Mode, val direction: Direction) {
             override val stringRes = R.string.lbl_last_played
 
             override fun sortSongs(songs: MutableList<Song>, direction: Direction) {
+                val times = songs.associate { it.uid to LastPlayed.time(it.uid) }
                 songs.sortBy { it.name }
                 when (direction) {
-                    Direction.ASCENDING -> songs.sortBy { LastPlayed.time(it.uid) }
-                    Direction.DESCENDING -> songs.sortByDescending { LastPlayed.time(it.uid) }
+                    Direction.ASCENDING -> songs.sortBy { times[it.uid] ?: 0L }
+                    Direction.DESCENDING -> songs.sortByDescending { times[it.uid] ?: 0L }
                 }
             }
 
             override fun sortAlbums(albums: MutableList<Album>, direction: Direction) {
+                val times = albums.associateWith { LastPlayed.maxTime(it.songs) }
                 albums.sortBy { it.name }
                 when (direction) {
-                    Direction.ASCENDING -> albums.sortBy { LastPlayed.maxTime(it.songs) }
-                    Direction.DESCENDING ->
-                        albums.sortByDescending { LastPlayed.maxTime(it.songs) }
+                    Direction.ASCENDING -> albums.sortBy { times[it] ?: 0L }
+                    Direction.DESCENDING -> albums.sortByDescending { times[it] ?: 0L }
                 }
             }
 
             override fun sortArtists(artists: MutableList<Artist>, direction: Direction) {
+                val times = artists.associateWith { LastPlayed.maxTime(it.songs) }
                 artists.sortBy { it.name }
                 when (direction) {
-                    Direction.ASCENDING -> artists.sortBy { LastPlayed.maxTime(it.songs) }
-                    Direction.DESCENDING ->
-                        artists.sortByDescending { LastPlayed.maxTime(it.songs) }
+                    Direction.ASCENDING -> artists.sortBy { times[it] ?: 0L }
+                    Direction.DESCENDING -> artists.sortByDescending { times[it] ?: 0L }
                 }
             }
 
             override fun sortGenres(genres: MutableList<Genre>, direction: Direction) {
+                val times = genres.associateWith { LastPlayed.maxTime(it.songs) }
                 genres.sortBy { it.name }
                 when (direction) {
-                    Direction.ASCENDING -> genres.sortBy { LastPlayed.maxTime(it.songs) }
-                    Direction.DESCENDING ->
-                        genres.sortByDescending { LastPlayed.maxTime(it.songs) }
+                    Direction.ASCENDING -> genres.sortBy { times[it] ?: 0L }
+                    Direction.DESCENDING -> genres.sortByDescending { times[it] ?: 0L }
                 }
             }
 
             override fun sortPlaylists(playlists: MutableList<Playlist>, direction: Direction) {
+                val times = playlists.associateWith { LastPlayed.maxTime(it.songs) }
                 playlists.sortBy { it.name }
                 when (direction) {
-                    Direction.ASCENDING -> playlists.sortBy { LastPlayed.maxTime(it.songs) }
-                    Direction.DESCENDING ->
-                        playlists.sortByDescending { LastPlayed.maxTime(it.songs) }
+                    Direction.ASCENDING -> playlists.sortBy { times[it] ?: 0L }
+                    Direction.DESCENDING -> playlists.sortByDescending { times[it] ?: 0L }
                 }
             }
         }
