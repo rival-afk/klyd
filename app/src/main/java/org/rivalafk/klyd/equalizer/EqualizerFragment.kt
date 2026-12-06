@@ -25,10 +25,9 @@ import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.navigation.fragment.findNavController
+import androidx.navigation.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
-import com.google.android.material.transition.MaterialSharedAxis
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
@@ -46,21 +45,13 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
     private val bandSeeks = arrayOfNulls<VerticalSeekBar>(BAND_COUNT)
     private val bandValues = arrayOfNulls<TextView>(BAND_COUNT)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true)
-        returnTransition = MaterialSharedAxis(MaterialSharedAxis.X, false)
-        exitTransition = MaterialSharedAxis(MaterialSharedAxis.X, false)
-        reenterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true)
-    }
-
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentEqualizerBinding.inflate(inflater)
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onBindingCreated(binding: FragmentEqualizerBinding, savedInstanceState: Bundle?) {
         binding.equalizerToolbar.setNavigationOnClickListener {
-            findNavController().navigateUp()
+            requireActivity().findNavController(R.id.nav_host).navigateUp()
         }
         binding.equalizerSwitch.isChecked = playbackSettings.equalizerEnabled
         binding.equalizerSwitch.setOnCheckedChangeListener { _, checked ->

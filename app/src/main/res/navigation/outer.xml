@@ -20,9 +20,9 @@
             android:id="@+id/open_equalizer"
             app:destination="@id/equalizer_fragment" />
     </fragment>
-    <fragment
+    <dialog
         android:id="@+id/equalizer_fragment"
-        android:name="org.rivalafk.klyd.equalizer.EqualizerFragment"
+        android:name="org.rivalafk.klyd.equalizer.EqualizerDialogFragment"
         android:label="equalizer_fragment"
         tools:layout="@layout/fragment_equalizer" />
     <fragment

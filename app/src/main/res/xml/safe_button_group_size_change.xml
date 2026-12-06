@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item
-        android:state_pressed="true"
-        app:widthChange="15%" />
+    <!-- Klyd: playback buttons must never resize on press. Only their shape/tint may change. -->
     <item app:widthChange="0%" />
 </selector>
