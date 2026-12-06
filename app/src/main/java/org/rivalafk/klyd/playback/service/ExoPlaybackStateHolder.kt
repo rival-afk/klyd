@@ -37,6 +37,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.MediaSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -55,6 +56,8 @@ import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
+import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
+import org.rivalafk.klyd.playback.audio.TimeStretchAudioProcessor
 import org.rivalafk.klyd.playback.equalizer.EqualizerAudioProcessor
 import org.rivalafk.klyd.playback.equalizer.EqualizerConfig
 import org.rivalafk.klyd.playback.persist.PersistenceRepository
@@ -706,10 +709,15 @@ class ExoPlaybackStateHolder(
         private val imageSettings: ImageSettings,
     ) {
         fun create(): ExoPlaybackStateHolder {
+            val stretcher = TimeStretchAudioProcessor()
             val audioSink =
                 DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(
-                        arrayOf<AudioProcessor>(equalizerProcessor, replayGainProcessor)
+                    .setAudioProcessorChain(
+                        KlydAudioProcessorChain(
+                            arrayOf<AudioProcessor>(equalizerProcessor, replayGainProcessor),
+                            SilenceSkippingAudioProcessor(),
+                            stretcher,
+                        )
                     )
                     .build()
             // Since Klyd is a music player, only specify an audio renderer to save

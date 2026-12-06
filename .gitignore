@@ -21,3 +21,6 @@ keystore.properties
 *.jks
 .aider*
 .env
+
+# Local research artifacts
+tmp-msc/
