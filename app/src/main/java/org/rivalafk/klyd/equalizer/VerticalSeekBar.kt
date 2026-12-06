@@ -58,7 +58,7 @@ constructor(
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color =
                 context
-                    .getAttrColorCompat(com.google.android.material.R.attr.colorPrimary)
+                    .getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
                     .defaultColor
             style = Paint.Style.FILL
         }
