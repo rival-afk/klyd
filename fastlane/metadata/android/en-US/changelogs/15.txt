@@ -1,0 +1,1 @@
+Klyd 2.3.0 adds disc number support, full ReplayGain functionality (including positive adjustments), new sorting modes, and a variety of internal improvements. For more information, see https://github.com/rival-afk/Klyd/releases/tag/v2.3.0.

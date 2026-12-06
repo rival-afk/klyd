@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- ANDROID COMPONENT-SPECIFIC STYLES.-->
+
+    <style name="Theme.Klyd.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="materialAlertDialogTitleTextStyle">@style/TextStyle.Klyd.Dialog</item>
+        <item name="android:checkedTextViewStyle">@style/Widget.Klyd.Dialog.CheckedTextView</item>
+        <item name="materialButtonStyle">@style/Widget.Klyd.Button</item>
+        <item name="materialButtonTonalStyle">@style/Widget.Klyd.Button.TonalButton</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Klyd.Button.OutlinedButton</item>
+        <item name="materialButtonElevatedStyle">@style/Widget.Klyd.Button.ElevatedButton</item>
+        <item name="borderlessButtonStyle">@style/Widget.Klyd.Button.TextButton</item>
+        <item name="snackbarButtonStyle">@style/Widget.Klyd.Button.TextButton.Snackbar</item>
+        <item name="materialIconButtonStyle">@style/Widget.Klyd.Button.Icon.Base</item>
+        <item name="materialIconButtonOutlinedStyle">
+            @style/Widget.Material3Expressive.Button.IconButton.Outlined
+        </item>
+        <item name="materialIconButtonFilledStyle">
+            @style/Widget.Material3Expressive.Button.IconButton.Filled
+        </item>
+        <item name="materialIconButtonFilledTonalStyle">
+            @style/Widget.Material3Expressive.Button.IconButton.Tonal
+        </item>
+        <item name="materialSplitButtonStyle">@style/Widget.Klyd.SplitButton</item>
+        <item name="materialSplitButtonLeadingFilledStyle">
+            @style/Widget.Klyd.SplitButton.LeadingButton.Filled
+        </item>
+        <item name="materialSplitButtonLeadingFilledTonalStyle">
+            @style/Widget.Klyd.SplitButton.LeadingButton.Filled.Tonal
+        </item>
+        <item name="materialSplitButtonIconFilledStyle">
+            @style/Widget.Klyd.SplitButton.IconButton.Filled
+        </item>
+        <item name="materialSplitButtonIconFilledTonalStyle">
+            @style/Widget.Klyd.SplitButton.IconButton.Filled.Tonal
+        </item>
+        <item name="buttonBarButtonStyle">@style/Widget.Klyd.Button.TextButton.Dialog</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Klyd.Button.TextButton.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Klyd.Button.TextButton.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Klyd.Button.TextButton.Dialog.Flush</item>
+    </style>
+
+    <style name="TextStyle.Klyd.Dialog" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.HeadlineSmall.Emphasized</item>
+    </style>
+
+    <!-- The style for the checked text view in the custom dialog -->
+    <style name="Widget.Klyd.Dialog.CheckedTextView" parent="Widget.Material3.CheckedTextView">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <!-- Dialog style that properly implements dividers in a NestedScrollView -->
+    <style name="Widget.Klyd.Dialog.NestedScrollView" parent="">
+        <item name="android:overScrollMode">never</item>
+        <item name="android:paddingTop">@dimen/spacing_medium</item>
+
+        <!-- API 23+ specific -->
+        <item name="android:scrollIndicators" tools:ignore="NewApi">top|bottom</item>
+    </style>
+
+    <style name="PreferenceTheme.Klyd" parent="@style/PreferenceThemeOverlay">
+        <item name="android:layout">@layout/fragment_preferences</item>
+    </style>
+
+    <style name="Preference.Klyd" parent="Preference.Material">
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="android:background">@android:color/black</item>
+    </style>
+
+    <style name="Preference.Klyd.DialogPreference" parent="Preference.DialogPreference.Material">
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.Klyd.PreferenceCategory" parent="Preference.Category.Material">
+        <item name="layout">@layout/item_header</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.Klyd.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="widgetLayout">@layout/view_preference_switch</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <!-- Widget TextView that mimics the main Klyd Primary/Secondary TextViews. -->
+    <style name="Widget.Klyd.TextView.AppWidget" parent="Widget.Klyd.TextView.Base">
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Widget TextView that mimics the main Klyd Primary TextView -->
+    <style name="Widget.Klyd.TextView.Primary.AppWidget" parent="Widget.Klyd.TextView.AppWidget">
+        <item name="android:textAppearance">@style/TextAppearance.Material3.TitleMedium</item>
+    </style>
+
+    <!-- Widget TextView that mimics the main Klyd Secondary TextView -->
+    <style name="Widget.Klyd.TextView.Secondary.AppWidget" parent="Widget.Klyd.TextView.AppWidget">
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:textAppearance">@style/TextAppearance.Material3.BodyMedium</item>
+    </style>
+
+    <!-- A variant of PlaybackButton that plays along with AppWidget restrictions. -->
+    <style name="Widget.Klyd.MaterialButton.AppWidget" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:minHeight">@dimen/size_touchable_small</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+    </style>
+
+    <!-- A variant of button that emulates a FAB-ish button that plays along with widget restrictions -->
+    <style name="Widget.Klyd.MaterialButton.AppWidget.PlayPause" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:minWidth">@dimen/size_touchable_small</item>
+        <item name="android:background">@drawable/ui_remote_fab_container_paused</item>
+        <item name="android:tint">?attr/colorOnPrimary</item>
+    </style>
+</resources>

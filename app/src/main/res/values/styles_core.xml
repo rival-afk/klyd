@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Master parent theme -->
+    <style name="Theme.Klyd" parent="Theme.Material3Expressive.DynamicColors.DayNight" />
+    <!-- Adds nicer selector attributes not supported on lollipop -->
+    <style name="Theme.Klyd.V23" parent="Theme.Klyd" />
+    <!-- Handles edge-to-edge on other styles variants -->
+    <style name="Theme.Klyd.V27" parent="Theme.Klyd.V23">
+        <item name="android:statusBarColor">@color/chrome_translucent</item>
+        <item name="android:navigationBarColor">@color/chrome_translucent</item>
+    </style>
+    <!-- Adds fully transparent system bars -->
+    <style name="Theme.Klyd.V29" parent="Theme.Klyd.V27" />
+    <!-- Adds an animated splash screen. -->
+    <style name="Theme.Klyd.V31" parent="Theme.Klyd.V29" />
+
+    <!-- Base theme -->
+    <style name="Theme.Klyd.Base" parent="Theme.Klyd.V31">
+
+        <!-- Material configuration -->
+<!--        <item name="colorOutline">@color/overlay_stroke</item>-->
+        <item name="motionSpringFastSpatial">@style/Motion.Material3.Spring.Standard.Fast.Spatial</item>
+        <item name="motionSpringFastEffects">@style/Motion.Material3.Spring.Standard.Fast.Effects</item>
+        <item name="motionSpringDefaultSpatial">
+            @style/Motion.Material3.Spring.Standard.Default.Spatial
+        </item>
+        <item name="motionSpringDefaultEffects">
+            @style/Motion.Material3.Spring.Standard.Default.Effects
+        </item>
+        <item name="motionSpringSlowSpatial">@style/Motion.Material3.Spring.Standard.Slow.Spatial</item>
+        <item name="motionSpringSlowEffects">@style/Motion.Material3.Spring.Standard.Slow.Effects</item>
+        <item name="appBarLayoutStyle">@style/Widget.Klyd.AppBarLayout</item>
+        <item name="toolbarStyle">@style/Widget.Klyd.Toolbar</item>
+        <item name="tabStyle">@style/Widget.Klyd.TabLayout</item>
+        <item name="tabSecondaryStyle">@style/Widget.Klyd.TabLayout.Secondary</item>
+        <item name="materialButtonStyle">@style/Widget.Klyd.Button</item>
+        <item name="materialButtonTonalStyle">@style/Widget.Klyd.Button.TonalButton</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Klyd.Button.OutlinedButton</item>
+        <item name="materialButtonElevatedStyle">@style/Widget.Klyd.Button.ElevatedButton</item>
+        <item name="borderlessButtonStyle">@style/Widget.Klyd.Button.TextButton</item>
+        <item name="snackbarButtonStyle">@style/Widget.Klyd.Button.TextButton.Snackbar</item>
+        <item name="materialIconButtonStyle">@style/Widget.Klyd.Button.Icon.Base</item>
+        <item name="materialIconButtonOutlinedStyle">
+            @style/Widget.Material3Expressive.Button.IconButton.Outlined
+        </item>
+        <item name="materialIconButtonFilledStyle">
+            @style/Widget.Material3Expressive.Button.IconButton.Filled
+        </item>
+        <item name="materialIconButtonFilledTonalStyle">
+            @style/Widget.Material3Expressive.Button.IconButton.Tonal
+        </item>
+        <item name="materialSplitButtonStyle">@style/Widget.Klyd.SplitButton</item>
+        <item name="materialSplitButtonLeadingFilledStyle">
+            @style/Widget.Klyd.SplitButton.LeadingButton.Filled
+        </item>
+        <item name="materialSplitButtonLeadingFilledTonalStyle">
+            @style/Widget.Klyd.SplitButton.LeadingButton.Filled.Tonal
+        </item>
+        <item name="materialSplitButtonIconFilledStyle">
+            @style/Widget.Klyd.SplitButton.IconButton.Filled
+        </item>
+        <item name="materialSplitButtonIconFilledTonalStyle">
+            @style/Widget.Klyd.SplitButton.IconButton.Filled.Tonal
+        </item>
+        <item name="materialAlertDialogTheme">@style/Theme.Klyd.Dialog</item>
+        <item name="sliderStyle">@style/Widget.Klyd.Slider</item>
+        <item name="linearProgressIndicatorStyle">@style/Widget.Klyd.LinearProgressIndicator</item>
+        <item name="bottomSheetStyle">@style/Widget.Klyd.BottomSheet</item>
+        <item name="bottomSheetDialogTheme">@style/Widget.Klyd.BottomSheet.Dialog</item>
+        <item name="bottomSheetDragHandleStyle">@style/Widget.Klyd.BottomSheet.Handle</item>
+
+        <!-- typography -->
+        <!-- some of it is non-standard because the default material typography isnt actually
+        using emphasized styles when they are supposed to, and it just looks bad. -->
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.Klyd.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.Klyd.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Klyd.DisplaySmall</item>
+        <item name="textAppearanceDisplayLargeEmphasized">@style/TextAppearance.Klyd.DisplayLarge.Emphasized</item>
+        <item name="textAppearanceDisplayMediumEmphasized">@style/TextAppearance.Klyd.DisplayMedium.Emphasized</item>
+        <item name="textAppearanceDisplaySmallEmphasized">@style/TextAppearance.Klyd.DisplaySmall.Emphasized</item>
+
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Klyd.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Klyd.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Klyd.HeadlineSmall</item>
+        <item name="textAppearanceHeadlineLargeEmphasized">@style/TextAppearance.Klyd.HeadlineLarge.Emphasized</item>
+        <item name="textAppearanceHeadlineMediumEmphasized">@style/TextAppearance.Klyd.HeadlineMedium.Emphasized</item>
+        <item name="textAppearanceHeadlineSmallEmphasized">@style/TextAppearance.Klyd.HeadlineSmall.Emphasized</item>
+
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Klyd.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Klyd.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Klyd.TitleSmall</item>
+        <item name="textAppearanceTitleLargeEmphasized">@style/TextAppearance.Klyd.TitleLarge.Emphasized</item>
+        <item name="textAppearanceTitleMediumEmphasized">@style/TextAppearance.Klyd.TitleMedium.Emphasized</item>
+        <item name="textAppearanceTitleSmallEmphasized">@style/TextAppearance.Klyd.TitleSmall.Emphasized</item>
+
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Klyd.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Klyd.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Klyd.LabelSmall</item>
+        <item name="textAppearanceLabelLargeEmphasized">@style/TextAppearance.Klyd.LabelLarge.Emphasized</item>
+        <item name="textAppearanceLabelMediumEmphasized">@style/TextAppearance.Klyd.LabelMedium.Emphasized</item>
+        <item name="textAppearanceLabelSmallEmphasized">@style/TextAppearance.Klyd.LabelSmall.Emphasized</item>
+
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Klyd.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Klyd.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Klyd.BodySmall</item>
+        <item name="textAppearanceBodyLargeEmphasized">@style/TextAppearance.Klyd.BodyLarge.Emphasized</item>
+        <item name="textAppearanceBodyMediumEmphasized">@style/TextAppearance.Klyd.BodyMedium.Emphasized</item>
+        <item name="textAppearanceBodySmallEmphasized">@style/TextAppearance.Klyd.BodySmall.Emphasized</item>
+
+        <!-- Fix dumb default android behavior -->
+        <item name="android:scrollbars">none</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="colorControlHighlight">@color/sel_compat_ripple</item>
+        <item name="colorControlNormal">?attr/colorOnSurfaceVariant</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+
+        <!-- Work around hard-coded text highlight colors in the default Material3 theme -->
+        <item name="android:textColorHighlight">@color/overlay_text_highlight</item>
+        <item name="android:textColorHighlightInverse">@color/overlay_text_highlight_inverse</item>
+
+        <item name="preferenceTheme">@style/PreferenceTheme.Klyd</item>
+        <item name="preferenceStyle">@style/Preference.Klyd</item>
+        <item name="preferenceCategoryStyle">@style/Preference.Klyd.PreferenceCategory</item>
+        <item name="dialogPreferenceStyle">@style/Preference.Klyd.DialogPreference</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.Klyd.SwitchPreferenceCompat
+        </item>
+        <item name="materialButtonGroupStyle">@style/Widget.Klyd.MaterialButtonGroup</item>
+    </style>
+
+    <!-- Make sure blue is the default style instead of material purple -->
+    <style name="Theme.Klyd.App" parent="@style/Theme.Klyd.Blue" />
+
+    <!--
+    Theming widgets is technically possible below Android 12, but I *really* don't care enough
+    to bother with it.
+    -->
+    <style name="Theme.Klyd.Widget" parent="@style/Theme.Klyd.Blue" />
+</resources>

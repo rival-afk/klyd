@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Widget.Klyd.RecyclerView.Grid" parent="Widget.Klyd.RecyclerView.Grid.Base">
+        <item name="spanCount">2</item>
+    </style>
+</resources>

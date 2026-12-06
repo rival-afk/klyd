@@ -1,0 +1,9 @@
+-keep class org.rivalafk.musikr.metadata.NativeInputStream { *; }
+-keep class org.rivalafk.musikr.metadata.Metadata { *; }
+-keep class org.rivalafk.musikr.metadata.Properties { *; }
+-keep class org.rivalafk.musikr.metadata.NativeTagMap { *; }
+-keep class org.rivalafk.musikr.metadata.MetadataResult { *; }
+-keep class org.rivalafk.musikr.metadata.MetadataResult$Success { *; }
+-keep class org.rivalafk.musikr.metadata.MetadataResult$NoMetadata { *; }
+-keep class org.rivalafk.musikr.metadata.MetadataResult$NotAudio { *; }
+-keep class org.rivalafk.musikr.metadata.MetadataResult$ProviderFailed { *; }

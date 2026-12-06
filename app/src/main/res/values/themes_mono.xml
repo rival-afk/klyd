@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Strict monochrome palette: only black, white and gray. -->
+    <style name="Theme.Klyd.Mono" parent="Theme.Klyd.Base">
+        <item name="colorPrimary">#1C1C1C</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#E0E0E0</item>
+        <item name="colorOnPrimaryContainer">#1C1C1C</item>
+        <item name="colorSecondary">#3D3D3D</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E8E8E8</item>
+        <item name="colorOnSecondaryContainer">#1C1C1C</item>
+        <item name="colorTertiary">#5A5A5A</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#DEDEDE</item>
+        <item name="colorOnTertiaryContainer">#1C1C1C</item>
+        <item name="colorError">#3D3D3D</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="colorErrorContainer">#E8E8E8</item>
+        <item name="colorOnErrorContainer">#1C1C1C</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="colorOnBackground">#1C1C1C</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#1C1C1C</item>
+        <item name="colorSurfaceVariant">#F2F2F2</item>
+        <item name="colorOnSurfaceVariant">#494949</item>
+        <item name="colorOutline">#757575</item>
+        <item name="colorOutlineVariant">#C7C7C7</item>
+        <item name="colorSurfaceInverse">#303030</item>
+        <item name="colorOnSurfaceInverse">#F5F5F5</item>
+        <item name="colorPrimaryInverse">#F5F5F5</item>
+        <item name="colorPrimaryFixed">#E0E0E0</item>
+        <item name="colorOnPrimaryFixed">#1C1C1C</item>
+        <item name="colorPrimaryFixedDim">#C4C4C4</item>
+        <item name="colorOnPrimaryFixedVariant">#333333</item>
+        <item name="colorSecondaryFixed">#E8E8E8</item>
+        <item name="colorOnSecondaryFixed">#1C1C1C</item>
+        <item name="colorSecondaryFixedDim">#CACACA</item>
+        <item name="colorOnSecondaryFixedVariant">#373737</item>
+        <item name="colorTertiaryFixed">#DEDEDE</item>
+        <item name="colorOnTertiaryFixed">#1C1C1C</item>
+        <item name="colorTertiaryFixedDim">#C2C2C2</item>
+        <item name="colorOnTertiaryFixedVariant">#363636</item>
+        <item name="colorSurfaceDim">#DADADA</item>
+        <item name="colorSurfaceBright">#FFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#F7F7F7</item>
+        <item name="colorSurfaceContainer">#F2F2F2</item>
+        <item name="colorSurfaceContainerHigh">#ECECEC</item>
+        <item name="colorSurfaceContainerHighest">#E6E6E6</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
