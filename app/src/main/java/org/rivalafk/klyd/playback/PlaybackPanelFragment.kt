@@ -18,6 +18,8 @@
  
 package org.rivalafk.klyd.playback
 
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
@@ -296,26 +298,38 @@ class PlaybackPanelFragment :
     }
 
     /**
-     * Gently shrink/fade the button, swap the icon at the midpoint and ease back. Keeps the
-     * MaterialButton's measured icon size intact, unlike a TransitionDrawable.
+     * Fade the current icon out, swap it and fade the new icon in. Only the icon alpha changes,
+     * so the button never changes size or breaks its outline.
      */
     private fun animateIconChange(button: MaterialButton, @DrawableRes iconRes: Int) {
-        button.animate().cancel()
-        button.animate()
-            .scaleX(0.86f)
-            .scaleY(0.86f)
-            .alpha(0.6f)
+        val oldIcon = button.icon?.mutate()
+        if (oldIcon == null) {
+            button.setIconResource(iconRes)
+            return
+        }
+        ValueAnimator.ofInt(255, 0)
             .setDuration(ICON_SWAP_IN_MS)
-            .withEndAction {
-                button.setIconResource(iconRes)
-                button.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .alpha(1f)
-                    .setDuration(ICON_SWAP_OUT_MS)
-                    .start()
+            .apply {
+                addUpdateListener { oldIcon.alpha = it.animatedValue as Int }
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: android.animation.Animator) {
+                            button.setIconResource(iconRes)
+                            val newIcon = button.icon?.mutate() ?: return
+                            newIcon.alpha = 0
+                            ValueAnimator.ofInt(0, 255)
+                                .setDuration(ICON_SWAP_OUT_MS)
+                                .apply {
+                                    addUpdateListener {
+                                        newIcon.alpha = it.animatedValue as Int
+                                    }
+                                    start()
+                                }
+                        }
+                    }
+                )
+                start()
             }
-            .start()
     }
 
     private fun updatePager(queue: PagerQueue) {

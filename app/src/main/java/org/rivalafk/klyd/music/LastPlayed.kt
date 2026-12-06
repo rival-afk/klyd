@@ -20,27 +20,41 @@ package org.rivalafk.klyd.music
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.concurrent.ConcurrentHashMap
 import org.rivalafk.musikr.Music
 import org.rivalafk.musikr.Song
 
 /**
- * Small persistent map of "last played at" timestamps, keyed by [Music.UID]. Kept outside the
- * music index so sorting does not depend on a re-index.
+ * Small persistent map of "last played at" timestamps, keyed by [Music.UID].
+ *
+ * The full map is kept in memory so list sorting does not hit SharedPreferences thousands of times
+ * on the main thread.
  */
 object LastPlayed {
     private const val PREFS_NAME = "klyd_last_played"
 
     @Volatile private var prefs: SharedPreferences? = null
+    private val times = ConcurrentHashMap<String, Long>()
 
     fun init(context: Context) {
-        prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val loaded = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs = loaded
+        times.clear()
+        loaded.all.forEach { (key, value) ->
+            if (value is Long) {
+                times[key] = value
+            }
+        }
     }
 
     fun mark(uid: Music.UID) {
-        prefs?.edit()?.putLong(uid.toString(), System.currentTimeMillis())?.apply()
+        val key = uid.toString()
+        val now = System.currentTimeMillis()
+        times[key] = now
+        prefs?.edit()?.putLong(key, now)?.apply()
     }
 
-    fun time(uid: Music.UID): Long = prefs?.getLong(uid.toString(), 0L) ?: 0L
+    fun time(uid: Music.UID): Long = times[uid.toString()] ?: 0L
 
     fun maxTime(songs: Collection<Song>): Long =
         songs.maxOfOrNull { time(it.uid) } ?: 0L
