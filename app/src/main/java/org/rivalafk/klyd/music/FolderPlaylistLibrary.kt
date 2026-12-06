@@ -26,8 +26,8 @@ import org.rivalafk.klyd.image.covers.FolderCover
 import org.rivalafk.klyd.image.covers.FolderCovers
 import org.rivalafk.musikr.Album
 import org.rivalafk.musikr.Artist
-import org.rivalafk.musikr.CoverCollection
 import org.rivalafk.musikr.Genre
+import org.rivalafk.musikr.covers.CoverCollection
 import org.rivalafk.musikr.Library
 import org.rivalafk.musikr.Music
 import org.rivalafk.musikr.MutableLibrary
@@ -141,7 +141,7 @@ class FolderPlaylistLibrary private constructor(
                 val isUnderRoot = { path: Path ->
                     path.volume is Volume.Internal &&
                         root.contains(path.components) &&
-                        path.components.components.size > root.components.size
+                        path.components.components.size > root.components.size + 1
                 }
                 val songs =
                     delegate.songs

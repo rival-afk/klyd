@@ -17,5 +17,7 @@ captures/
 .auto-commit/
 .todo.json
 .todo.md
+keystore.properties
+*.jks
 .aider*
 .env
