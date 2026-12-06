@@ -32,7 +32,7 @@ import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
+import androidx.navigation.findNavController
 import com.google.android.material.button.MaterialButton
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
@@ -225,7 +225,8 @@ class PlaybackPanelFragment :
     override fun onMenuItemClick(item: MenuItem): Boolean {
         if (item.itemId == R.id.action_open_equalizer) {
             L.d("Opening Klyd equalizer")
-            findNavController().navigate(R.id.open_equalizer)
+            // The playback panel is a child of MainFragment, so use the outer nav host explicitly.
+            requireActivity().findNavController(R.id.nav_host).navigate(R.id.open_equalizer)
             return true
         }
 
