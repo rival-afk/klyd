@@ -21,6 +21,7 @@ package org.rivalafk.klyd.playback
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.drawable.TransitionDrawable
 import android.media.audiofx.AudioEffect
 import android.os.Build
 import android.os.Bundle
@@ -29,11 +30,14 @@ import android.view.MenuItem
 import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import com.google.android.material.button.MaterialButton
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
 import org.rivalafk.klyd.R
@@ -82,6 +86,8 @@ class PlaybackPanelFragment :
     private val queueModel: QueueViewModel by viewModels()
     private var equalizerLauncher: ActivityResultLauncher<Intent>? = null
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
+    private var repeatIconRes: Int? = null
+    private var shuffleIconRes: Int? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -286,7 +292,13 @@ class PlaybackPanelFragment :
     private fun updateRepeat(repeatMode: RepeatMode) {
         val repeatButton = requireBinding().playbackRepeat
         repeatButton.isChecked = repeatMode != RepeatMode.NONE
-        repeatButton.setIconResource(repeatMode.icon)
+        val iconRes = repeatMode.icon
+        if (repeatIconRes != iconRes) {
+            val oldIconRes = repeatIconRes
+            repeatIconRes = iconRes
+            setIconAnimated(repeatButton, iconRes, oldIconRes)
+            pulse(repeatButton)
+        }
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
@@ -295,7 +307,56 @@ class PlaybackPanelFragment :
     }
 
     private fun updateShuffled(isShuffled: Boolean) {
-        requireBinding().playbackShuffle.isChecked = isShuffled
+        val shuffleButton = requireBinding().playbackShuffle
+        shuffleButton.isChecked = isShuffled
+        val iconRes =
+            if (isShuffled) {
+                R.drawable.ic_shuffle_on_24
+            } else {
+                R.drawable.ic_shuffle_off_24
+            }
+        if (shuffleIconRes != iconRes) {
+            val oldIconRes = shuffleIconRes
+            shuffleIconRes = iconRes
+            setIconAnimated(shuffleButton, iconRes, oldIconRes)
+            pulse(shuffleButton)
+        }
+    }
+
+    /** Cross-fade the button icon instead of swapping it in a single frame. */
+    private fun setIconAnimated(
+        button: MaterialButton,
+        @DrawableRes iconRes: Int,
+        @DrawableRes oldIconRes: Int?,
+    ) {
+        val newIcon = ContextCompat.getDrawable(button.context, iconRes) ?: return
+        val oldIcon = oldIconRes?.let { ContextCompat.getDrawable(button.context, it) }
+        if (oldIcon == null) {
+            button.icon = newIcon
+            return
+        }
+        val transition =
+            TransitionDrawable(arrayOf(oldIcon, newIcon)).apply { isCrossFadeEnabled = true }
+        button.icon = transition
+        transition.startTransition(ICON_FADE_MS)
+        button.postDelayed({
+            if (button.icon === transition) {
+                button.icon = newIcon
+            }
+        }, ICON_FADE_MS.toLong() + 40L)
+    }
+
+    /** A slower press-like pulse so the state change does not look abrupt. */
+    private fun pulse(view: View) {
+        view.animate().cancel()
+        view.animate()
+            .scaleX(0.9f)
+            .scaleY(0.9f)
+            .setDuration(PULSE_IN_MS)
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(PULSE_OUT_MS).start()
+            }
+            .start()
     }
 
     private fun updatePager(queue: PagerQueue) {
@@ -396,5 +457,11 @@ class PlaybackPanelFragment :
             Direction.FORWARDS -> playbackModel.stepForward()
             Direction.BACKWARDS -> playbackModel.stepBackwards()
         }
+    }
+
+    private companion object {
+        const val ICON_FADE_MS = 420
+        const val PULSE_IN_MS = 160L
+        const val PULSE_OUT_MS = 340L
     }
 }

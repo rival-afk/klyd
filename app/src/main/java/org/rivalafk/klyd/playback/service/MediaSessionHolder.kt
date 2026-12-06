@@ -332,6 +332,22 @@ private constructor(
             playbackManager.progression
                 .intoPlaybackState(PlaybackStateCompat.Builder())
                 .setActions(MediaSessionInterface.ACTIONS)
+                // Keep repeat/shuffle in the same state update as the custom action icons so
+                // SystemUI / dynamic island does not show a stale mode for a moment.
+                .setRepeatMode(
+                    when (playbackManager.repeatMode) {
+                        RepeatMode.NONE -> PlaybackStateCompat.REPEAT_MODE_NONE
+                        RepeatMode.TRACK -> PlaybackStateCompat.REPEAT_MODE_ONE
+                        RepeatMode.ALL -> PlaybackStateCompat.REPEAT_MODE_ALL
+                    }
+                )
+                .setShuffleMode(
+                    if (playbackManager.isShuffled) {
+                        PlaybackStateCompat.SHUFFLE_MODE_ALL
+                    } else {
+                        PlaybackStateCompat.SHUFFLE_MODE_NONE
+                    }
+                )
                 // Active queue ID corresponds to the indices we populated prior, use them here.
                 .setActiveQueueItemId(playbackManager.index.toLong())
 
