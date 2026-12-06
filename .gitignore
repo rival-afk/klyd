@@ -24,3 +24,6 @@ keystore.properties
 
 # Local research artifacts
 tmp-msc/
+
+# Logo conversion scratch
+tmp-logo/
