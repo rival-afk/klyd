@@ -117,7 +117,16 @@ fun Context.getAttrColorCompat(@AttrRes attrRes: Int): ColorStateList {
     val resolvedAttr = TypedValue()
     theme.resolveAttribute(attrRes, resolvedAttr, true)
 
-    // Then convert it to a proper color
+    // A theme attribute can point either to a color resource or contain a literal color.
+    // Resources$NotFoundException used to happen with literal colors because their ARGB value
+    // was passed to getColor() as if it were a resource ID.
+    if (
+        resolvedAttr.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
+            resolvedAttr.type <= TypedValue.TYPE_LAST_COLOR_INT
+    ) {
+        return ColorStateList.valueOf(resolvedAttr.data)
+    }
+
     val color =
         if (resolvedAttr.resourceId != 0) {
             resolvedAttr.resourceId
