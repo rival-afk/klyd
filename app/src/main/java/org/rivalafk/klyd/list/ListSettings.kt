@@ -69,7 +69,7 @@ class ListSettingsImpl @Inject constructor(@ApplicationContext val context: Cont
         get() =
             Sort.fromIntCode(
                 sharedPreferences.getInt(getString(R.string.set_key_songs_sort), Int.MIN_VALUE),
-            ) ?: Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
+            ) ?: Sort(Sort.Mode.ByLastPlayed, Sort.Direction.DESCENDING)
         set(value) {
             sharedPreferences.edit {
                 putInt(getString(R.string.set_key_songs_sort), value.intCode)
@@ -81,7 +81,7 @@ class ListSettingsImpl @Inject constructor(@ApplicationContext val context: Cont
         get() =
             Sort.fromIntCode(
                 sharedPreferences.getInt(getString(R.string.set_key_albums_sort), Int.MIN_VALUE),
-            ) ?: Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
+            ) ?: Sort(Sort.Mode.ByLastPlayed, Sort.Direction.DESCENDING)
         set(value) {
             sharedPreferences.edit {
                 putInt(getString(R.string.set_key_albums_sort), value.intCode)
@@ -93,7 +93,7 @@ class ListSettingsImpl @Inject constructor(@ApplicationContext val context: Cont
         get() =
             Sort.fromIntCode(
                 sharedPreferences.getInt(getString(R.string.set_key_artists_sort), Int.MIN_VALUE),
-            ) ?: Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
+            ) ?: Sort(Sort.Mode.ByLastPlayed, Sort.Direction.DESCENDING)
         set(value) {
             sharedPreferences.edit {
                 putInt(getString(R.string.set_key_artists_sort), value.intCode)
@@ -105,7 +105,7 @@ class ListSettingsImpl @Inject constructor(@ApplicationContext val context: Cont
         get() =
             Sort.fromIntCode(
                 sharedPreferences.getInt(getString(R.string.set_key_genres_sort), Int.MIN_VALUE),
-            ) ?: Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
+            ) ?: Sort(Sort.Mode.ByLastPlayed, Sort.Direction.DESCENDING)
         set(value) {
             sharedPreferences.edit {
                 putInt(getString(R.string.set_key_genres_sort), value.intCode)
@@ -117,7 +117,7 @@ class ListSettingsImpl @Inject constructor(@ApplicationContext val context: Cont
         get() =
             Sort.fromIntCode(
                 sharedPreferences.getInt(getString(R.string.set_key_playlists_sort), Int.MIN_VALUE),
-            ) ?: Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
+            ) ?: Sort(Sort.Mode.ByLastPlayed, Sort.Direction.DESCENDING)
         set(value) {
             sharedPreferences.edit {
                 putInt(getString(R.string.set_key_playlists_sort), value.intCode)
@@ -162,7 +162,7 @@ class ListSettingsImpl @Inject constructor(@ApplicationContext val context: Cont
                     getString(R.string.set_key_genre_songs_sort),
                     Int.MIN_VALUE,
                 ),
-            ) ?: Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
+            ) ?: Sort(Sort.Mode.ByLastPlayed, Sort.Direction.DESCENDING)
         set(value) {
             sharedPreferences.edit {
                 putInt(getString(R.string.set_key_genre_songs_sort), value.intCode)

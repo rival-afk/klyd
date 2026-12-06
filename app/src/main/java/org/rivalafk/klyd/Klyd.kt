@@ -27,6 +27,7 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import org.rivalafk.klyd.home.HomeSettings
 import org.rivalafk.klyd.image.ImageSettings
+import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.ui.UISettings
 import org.rivalafk.klyd.util.CopyleftNoticeTree
@@ -55,6 +56,8 @@ class Klyd : Application() {
         } else if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
+
+        LastPlayed.init(this)
 
         // Migrate any settings that may have changed in an app update.
         imageSettings.migrate()

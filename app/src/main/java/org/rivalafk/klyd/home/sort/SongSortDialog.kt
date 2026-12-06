@@ -41,6 +41,7 @@ class SongSortDialog : SortDialog() {
 
     override fun getModeChoices() =
         listOf(
+            Sort.Mode.ByLastPlayed,
             Sort.Mode.ByName,
             Sort.Mode.ByArtist,
             Sort.Mode.ByAlbum,

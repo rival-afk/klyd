@@ -25,6 +25,7 @@ import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import dagger.hilt.android.AndroidEntryPoint
@@ -49,6 +50,9 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onBindingCreated(binding: FragmentEqualizerBinding, savedInstanceState: Bundle?) {
+        binding.equalizerToolbar.setNavigationOnClickListener {
+            findNavController().navigateUp()
+        }
         binding.equalizerSwitch.isChecked = playbackSettings.equalizerEnabled
         binding.equalizerSwitch.setOnCheckedChangeListener { _, checked ->
             playbackSettings.equalizerEnabled = checked

@@ -40,5 +40,5 @@ class GenreSortDialog : SortDialog() {
     }
 
     override fun getModeChoices() =
-        listOf(Sort.Mode.ByName, Sort.Mode.ByDuration, Sort.Mode.ByCount)
+        listOf(Sort.Mode.ByLastPlayed, Sort.Mode.ByName, Sort.Mode.ByDuration, Sort.Mode.ByCount)
 }

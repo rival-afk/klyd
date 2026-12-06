@@ -70,16 +70,6 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
         get() = sharedPreferences.getBoolean(getString(R.string.set_key_hide_collaborators), false)
 
     override fun migrate() {
-        // Make sure the equalizer tab is present for existing installations.
-        if (!sharedPreferences.contains(KEY_EQ_TAB_MIGRATED)) {
-            val tabs = homeTabs.toMutableList()
-            if (tabs.none { it.type == MusicType.EQUALIZER }) {
-                tabs += Tab.Visible(MusicType.EQUALIZER)
-                homeTabs = tabs.toTypedArray()
-            }
-            sharedPreferences.edit { putBoolean(KEY_EQ_TAB_MIGRATED, true).apply() }
-        }
-
         if (sharedPreferences.contains(OLD_KEY_LIB_TABS)) {
             L.d("Migrating tab setting")
             val oldTabs =
@@ -113,6 +103,5 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
 
     companion object {
         const val OLD_KEY_LIB_TABS = "klyd_lib_tabs"
-        const val KEY_EQ_TAB_MIGRATED = "klyd_eq_tab_migrated"
     }
 }

@@ -19,7 +19,9 @@
 package org.rivalafk.klyd.music
 
 import android.content.Context
+import java.text.Normalizer
 import java.util.UUID
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.rivalafk.klyd.image.covers.FolderCover
@@ -62,13 +64,25 @@ class FolderPlaylistLibrary private constructor(
         get() = scopedSongs
 
     override val albums: Collection<Album>
-        get() = delegate.albums.filter { album -> album.songs.any { it.uid in songUids } }
+        get() =
+            delegate.albums.mapNotNull { album ->
+                val songs = album.songs.filter { it.uid in songUids }
+                if (songs.isEmpty()) null else DedupedAlbum(album, songs)
+            }
 
     override val artists: Collection<Artist>
-        get() = delegate.artists.filter { artist -> artist.songs.any { it.uid in songUids } }
+        get() =
+            delegate.artists.mapNotNull { artist ->
+                val songs = artist.songs.filter { it.uid in songUids }
+                if (songs.isEmpty()) null else DedupedArtist(artist, songs)
+            }
 
     override val genres: Collection<Genre>
-        get() = delegate.genres.filter { genre -> genre.songs.any { it.uid in songUids } }
+        get() =
+            delegate.genres.mapNotNull { genre ->
+                val songs = genre.songs.filter { it.uid in songUids }
+                if (songs.isEmpty()) null else DedupedGenre(genre, songs)
+            }
 
     override val playlists: Collection<Playlist> by lazy { buildPlaylists() }
 
@@ -102,6 +116,12 @@ class FolderPlaylistLibrary private constructor(
                 )
             }
             .sortedBy { it.name.raw }
+
+    private class DedupedAlbum(base: Album, override val songs: List<Song>) : Album by base
+
+    private class DedupedArtist(base: Artist, override val songs: List<Song>) : Artist by base
+
+    private class DedupedGenre(base: Genre, override val songs: List<Song>) : Genre by base
 
     private class FolderPlaylist(
         directory: Path,
@@ -144,9 +164,9 @@ class FolderPlaylistLibrary private constructor(
                         path.components.components.size > root.components.size + 1
                 }
                 val songs =
-                    delegate.songs
-                        .filter { it.format == Format.MPEG3 && isUnderRoot(it.path) }
-                        .sortedByDescending { it.addedMs }
+                    deduplicate(
+                        delegate.songs.filter { it.format == Format.MPEG3 && isUnderRoot(it.path) }
+                    )
                 val covers =
                     songs
                         .map { it.path.directory }
@@ -156,5 +176,84 @@ class FolderPlaylistLibrary private constructor(
                         }
                 FolderPlaylistLibrary(delegate, root, songs, covers)
             }
+
+        private val marksRegex = Regex("\\p{M}+")
+        private val punctuationRegex = Regex("[^\\p{L}\\p{N}]+")
+
+        private fun normalize(value: String): String =
+            Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
+                .replace(marksRegex, "")
+                .replace('ё', 'е')
+                .replace(punctuationRegex, "")
+
+        private data class TrackKey(val title: String, val artists: String)
+
+        private fun keyOf(song: Song) =
+            TrackKey(
+                title = normalize(song.name.raw),
+                artists =
+                    song.artists
+                        .map { normalize((it.name as? Name.Known)?.raw.orEmpty()) }
+                        .sorted()
+                        .joinToString("|"),
+            )
+
+        private fun similar(a: String, b: String): Boolean {
+            if (a == b) {
+                return true
+            }
+            if (a.isEmpty() || b.isEmpty()) {
+                return false
+            }
+            val maxLength = max(a.length, b.length)
+            return levenshtein(a, b) <= max(1, maxLength / 10)
+        }
+
+        private fun levenshtein(a: String, b: String): Int {
+            var previous = IntArray(b.length + 1) { it }
+            var current = IntArray(b.length + 1)
+            for (i in 1..a.length) {
+                current[0] = i
+                for (j in 1..b.length) {
+                    val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                    current[j] =
+                        minOf(
+                            current[j - 1] + 1,
+                            previous[j] + 1,
+                            previous[j - 1] + cost,
+                        )
+                }
+                val swap = previous
+                previous = current
+                current = swap
+            }
+            return previous[b.length]
+        }
+
+        /**
+         * Keep one track per fuzzy (title, artists) pair. Higher bitrate/sample-rate/size wins.
+         */
+        private fun deduplicate(songs: List<Song>): List<Song> {
+            val sorted =
+                songs.sortedWith(
+                    compareByDescending<Song> { it.bitrateKbps }
+                        .thenByDescending { it.sampleRateHz }
+                        .thenByDescending { it.size }
+                        .thenByDescending { it.addedMs }
+                )
+            val kept = mutableListOf<Pair<Song, TrackKey>>()
+            for (song in sorted) {
+                val key = keyOf(song)
+                val duplicate =
+                    kept.any { (_, existing) ->
+                        similar(existing.title, key.title) &&
+                            similar(existing.artists, key.artists)
+                    }
+                if (!duplicate) {
+                    kept += song to key
+                }
+            }
+            return kept.map { it.first }
+        }
     }
 }

@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.rivalafk.klyd.image.ImageSettings
+import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.equalizer.EqualizerAudioProcessor
@@ -511,6 +512,7 @@ class ExoPlaybackStateHolder(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         super.onMediaItemTransition(mediaItem, reason)
+        mediaItem?.song?.let { LastPlayed.mark(it.uid) }
 
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
             playbackManager.ack(this, StateAck.IndexMoved)
@@ -523,6 +525,10 @@ class ExoPlaybackStateHolder(
 
         // So many actions trigger progression changes that it becomes easier just to handle it
         // in an ExoPlayer callback anyway. This doesn't really cause issues anywhere.
+        if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) {
+            player.currentMediaItem?.song?.let { LastPlayed.mark(it.uid) }
+        }
+
         if (
             events.containsAny(
                 Player.EVENT_PLAY_WHEN_READY_CHANGED,

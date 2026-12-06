@@ -58,13 +58,13 @@ sealed class Tab(open val type: MusicType) {
         // MusicMode for this tab.
 
         /** The maximum index that a well-formed tab sequence should be. */
-        const val MAX_SEQUENCE_IDX = 5
+        const val MAX_SEQUENCE_IDX = 4
 
         /**
-         * The default tab sequence, in integer form. Songs, albums, artists, genres, playlists
-         * and the equalizer are all visible by default.
+         * The default tab sequence, in integer form. This represents a set of four visible tabs
+         * ordered as "Song", "Album", "Artist", "Genre", and "Playlists".
          */
-        const val SEQUENCE_DEFAULT = 0b1000_1001_1010_1011_1100_1101
+        const val SEQUENCE_DEFAULT = 0b1000_1001_1010_1011_1100
 
         /** Maps between the integer code in the tab sequence and it's [MusicType]. */
         private val MODE_TABLE =
@@ -74,7 +74,6 @@ sealed class Tab(open val type: MusicType) {
                 MusicType.ARTISTS,
                 MusicType.GENRES,
                 MusicType.PLAYLISTS,
-                MusicType.EQUALIZER,
             )
 
         /**

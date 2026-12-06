@@ -155,4 +155,6 @@ object IntegerTable {
     const val FILTER_MODE_EXCLUDE = 0xA12A
     /** MusicType.EQUALIZER */
     const val MUSIC_MODE_EQUALIZER = 0xA12B
+    /** Sort.Mode.ByLastPlayed */
+    const val SORT_BY_LAST_PLAYED = 0xA12C
 }

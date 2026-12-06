@@ -147,6 +147,7 @@
     <string name="lbl_eps">Мини-альбомы</string>
     <string name="lbl_single">Сингл</string>
     <string name="lbl_date_added">Дата добавления</string>
+    <string name="lbl_last_played">Последнее прослушивание</string>
     <string name="lbl_singles">Синглы</string>
     <string name="set_pre_amp">Предусиление ReplayGain</string>
     <string name="cdc_aac">AAC</string>

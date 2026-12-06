@@ -16,7 +16,15 @@
         <action
             android:id="@+id/about"
             app:destination="@id/about_fragment" />
+        <action
+            android:id="@+id/open_equalizer"
+            app:destination="@id/equalizer_fragment" />
     </fragment>
+    <fragment
+        android:id="@+id/equalizer_fragment"
+        android:name="org.rivalafk.klyd.equalizer.EqualizerFragment"
+        android:label="equalizer_fragment"
+        tools:layout="@layout/fragment_equalizer" />
     <fragment
         android:id="@+id/root_preferences_fragment"
         android:name="org.rivalafk.klyd.settings.RootPreferenceFragment"

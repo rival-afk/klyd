@@ -20,6 +20,7 @@ package org.rivalafk.klyd.list.sort
 
 import org.rivalafk.klyd.IntegerTable
 import org.rivalafk.klyd.R
+import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.musikr.Album
 import org.rivalafk.musikr.Artist
 import org.rivalafk.musikr.Genre
@@ -375,9 +376,59 @@ data class Sort(val mode: Mode, val direction: Direction) {
             }
         }
 
+        data object ByLastPlayed : Mode {
+            override val intCode = IntegerTable.SORT_BY_LAST_PLAYED
+            override val stringRes = R.string.lbl_last_played
+
+            override fun sortSongs(songs: MutableList<Song>, direction: Direction) {
+                songs.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING -> songs.sortBy { LastPlayed.time(it.uid) }
+                    Direction.DESCENDING -> songs.sortByDescending { LastPlayed.time(it.uid) }
+                }
+            }
+
+            override fun sortAlbums(albums: MutableList<Album>, direction: Direction) {
+                albums.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING -> albums.sortBy { LastPlayed.maxTime(it.songs) }
+                    Direction.DESCENDING ->
+                        albums.sortByDescending { LastPlayed.maxTime(it.songs) }
+                }
+            }
+
+            override fun sortArtists(artists: MutableList<Artist>, direction: Direction) {
+                artists.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING -> artists.sortBy { LastPlayed.maxTime(it.songs) }
+                    Direction.DESCENDING ->
+                        artists.sortByDescending { LastPlayed.maxTime(it.songs) }
+                }
+            }
+
+            override fun sortGenres(genres: MutableList<Genre>, direction: Direction) {
+                genres.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING -> genres.sortBy { LastPlayed.maxTime(it.songs) }
+                    Direction.DESCENDING ->
+                        genres.sortByDescending { LastPlayed.maxTime(it.songs) }
+                }
+            }
+
+            override fun sortPlaylists(playlists: MutableList<Playlist>, direction: Direction) {
+                playlists.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING -> playlists.sortBy { LastPlayed.maxTime(it.songs) }
+                    Direction.DESCENDING ->
+                        playlists.sortByDescending { LastPlayed.maxTime(it.songs) }
+                }
+            }
+        }
+
         companion object {
             fun fromIntCode(intCode: Int): Mode? =
                 when (intCode) {
+                    ByLastPlayed.intCode -> ByLastPlayed
                     ByName.intCode -> ByName
                     ByArtist.intCode -> ByArtist
                     ByAlbum.intCode -> ByAlbum
