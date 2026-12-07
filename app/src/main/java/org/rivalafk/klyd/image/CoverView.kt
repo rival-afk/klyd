@@ -75,6 +75,7 @@ import org.rivalafk.musikr.Artist
 import org.rivalafk.musikr.Genre
 import org.rivalafk.musikr.Playlist
 import org.rivalafk.musikr.Song
+import org.rivalafk.musikr.covers.Cover
 import org.rivalafk.musikr.covers.CoverCollection
 
 /**
@@ -376,11 +377,13 @@ constructor(context: Context, attrs: AttributeSet? = null, @AttrRes defStyleAttr
                 // unlike artists/genres they don't really change. Therefore just pick the most
                 // "prominent" cover (the one with the most instances) and load that like you
                 // would a song instead.
-                album.covers.covers
-                    .groupBy { it.id }
-                    .maxByOrNull { it.value.size }
-                    ?.value
-                    ?.firstOrNull()
+                // Single pass over covers; groupBy allocated a map + lists on every scroll bind.
+                val counts = HashMap<Any?, Pair<Cover, Int>>()
+                for (cover in album.covers.covers) {
+                    val (first, count) = counts[cover.id] ?: (cover to 0)
+                    counts[cover.id] = first to count + 1
+                }
+                counts.values.maxByOrNull { it.second }?.first
             },
             context.getString(R.string.desc_album_cover, album.name),
             R.drawable.ic_album_24,

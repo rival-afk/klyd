@@ -86,21 +86,25 @@ fun Date.resolve(context: Context) =
     // Unable to create fine-grained date, just format as a year.
     month?.let { resolveFineGrained() } ?: context.getString(R.string.fmt_number, year)
 
+// Date formats are expensive to construct; reuse one per thread instead of per list item.
+private val fineGrainedParseFormat =
+    ThreadLocal.withInitial {
+        (SimpleDateFormat.getDateInstance() as SimpleDateFormat).apply { applyPattern("yyyy-MM") }
+    }
+private val fineGrainedOutputFormat =
+    ThreadLocal.withInitial {
+        (SimpleDateFormat.getDateInstance() as SimpleDateFormat).apply { applyPattern("MMM yyyy") }
+    }
+
 private fun Date.resolveFineGrained(): String? {
-    // We can't directly load a date with our own
-    val format = (SimpleDateFormat.getDateInstance() as SimpleDateFormat)
-    format.applyPattern("yyyy-MM")
     val date =
         try {
-            format.parse("$year-$month")
+            fineGrainedParseFormat.get().parse("$year-$month")
         } catch (e: ParseException) {
             Timber.e("Unable to parse fine-grained date: $e")
             return null
         }
-
-    // Reformat as a readable month and year
-    format.applyPattern("MMM yyyy")
-    return format.format(date)
+    return fineGrainedOutputFormat.get().format(date)
 }
 
 fun Disc?.resolve(context: Context) =

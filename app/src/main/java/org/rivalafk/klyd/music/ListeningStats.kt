@@ -116,11 +116,13 @@ object ListeningStats {
                     metaCache[key.removePrefix(META_PREFIX)] = value as? String ?: ""
                 key.startsWith(PLAY_PREFIX) ->
                     playCache[key] = (value as? Number)?.toLong() ?: 0L
-                value is Long -> {
-                    val parts = key.split('|')
-                    if (parts.size == 3) liveEntries[key] = parseMeta(key, value)
-                }
             }
+        }
+        // Metadata must be fully loaded before entries are parsed (SharedPreferences order is arbitrary).
+        for ((key, value) in all) {
+            if (key.startsWith(META_PREFIX) || key.startsWith(PLAY_PREFIX) || value !is Long) continue
+            val parts = key.split('|')
+            if (parts.size == 3) liveEntries[key] = parseMeta(key, value)
         }
         snapshotDirty = true
     }
