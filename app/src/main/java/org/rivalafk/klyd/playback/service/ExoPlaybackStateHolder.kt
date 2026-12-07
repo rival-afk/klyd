@@ -652,7 +652,11 @@ class ExoPlaybackStateHolder(
     private fun syncVisualizer() {
         if (audioSessionId == 0) return
         if (!LiveSpectrum.active) {
-            visualizer?.enabled = false
+            try {
+                visualizer?.enabled = false
+            } catch (_: Exception) {
+                // Already released; syncVisualizer will recreate it next time.
+            }
             return
         }
         if (visualizer == null) {
@@ -686,7 +690,11 @@ class ExoPlaybackStateHolder(
                 return
             }
         }
-        visualizer?.enabled = true
+        try {
+            visualizer?.enabled = true
+        } catch (error: Exception) {
+            L.w("Spectrum visualizer could not be enabled: ${error.message}")
+        }
     }
 
     private fun releaseVisualizer() {

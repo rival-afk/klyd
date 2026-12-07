@@ -135,14 +135,14 @@ object CrashReporter {
         val mainHandler = Handler(Looper.getMainLooper())
         val responded = AtomicBoolean(true)
         Thread(
-            {
+            Runnable {
                 while (true) {
                     responded.set(false)
                     mainHandler.post { responded.set(true) }
                     try {
                         Thread.sleep(ANR_TIMEOUT_MS)
                     } catch (_: InterruptedException) {
-                        return@Thread
+                        return@Runnable
                     }
                     if (!responded.get()) {
                         val traces =
