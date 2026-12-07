@@ -106,9 +106,8 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
         )
 
         binding.statsTopTracks.removeAllViews()
-        topRows(entries.groupBy { it.title }, R.drawable.ic_play_24)
-            .take(5)
-            .forEach { binding.statsTopTracks.addView(row(it)) }
+        topRows(entries.groupBy { it.title })
+            .forEach { binding.statsTopTracks.addView(row(it, R.drawable.ic_play_24)) }
 
         binding.statsTopPlaylists.removeAllViews()
         entries
@@ -117,26 +116,24 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
             .map { (name, values) ->
                 val ms = values.sumOf { it.listenedMs }
                 val duration = values.distinctBy { it.uid }.sumOf { it.durationMs }
-                getString(
-                    R.string.fmt_stat_plays,
-                    name,
-                    if (duration > 0L) ms / duration else 0L,
-                    ListeningStats.formatDuration(ms),
-                )
+                Triple(name, ms, if (duration > 0L) ms / duration else 0L)
             }
-            .sortedByDescending { it }
+            .sortedByDescending { it.second }
             .take(5)
+            .map { (name, ms, plays) ->
+                getString(R.string.fmt_stat_plays, name, plays, ListeningStats.formatDuration(ms))
+            }
             .forEach { binding.statsTopPlaylists.addView(row(it, R.drawable.ic_playlist_24)) }
 
         binding.statsTopArtists.removeAllViews()
         entries
             .groupBy { it.artists.ifEmpty { getString(R.string.lbl_unknown_artist) } }
-            .map { (artist, values) ->
-                val ms = values.sumOf { it.listenedMs }
+            .map { (artist, values) -> artist to values.sumOf { it.listenedMs } }
+            .sortedByDescending { it.second }
+            .take(5)
+            .map { (artist, ms) ->
                 getString(R.string.fmt_stat_row, artist, ListeningStats.formatDuration(ms))
             }
-            .sortedByDescending { it }
-            .take(5)
             .forEach { binding.statsTopArtists.addView(row(it, R.drawable.ic_person_24)) }
 
         if (entries.isEmpty()) {
@@ -173,21 +170,16 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
         binding.statsDetails.text = builder.toString().trim()
     }
 
-    private fun topRows(
-        groups: Map<String, List<ListeningStats.Entry>>,
-        icon: Int,
-    ): List<String> =
+    private fun topRows(groups: Map<String, List<ListeningStats.Entry>>): List<String> =
         groups
             .map { (label, values) ->
-                val ms = values.sumOf { it.listenedMs }
-                getString(
-                    R.string.fmt_stat_plays,
-                    label,
-                    values.sumOf { it.estimatedPlays() },
-                    ListeningStats.formatDuration(ms),
-                )
+                Triple(label, values.sumOf { it.listenedMs }, values.sumOf { it.estimatedPlays() })
             }
-            .sortedByDescending { it }
+            .sortedByDescending { it.second }
+            .take(5)
+            .map { (label, ms, plays) ->
+                getString(R.string.fmt_stat_plays, label, plays, ListeningStats.formatDuration(ms))
+            }
 
     private fun row(text: String, icon: Int = R.drawable.ic_stats_24): TextView {
         val density = resources.displayMetrics.density
