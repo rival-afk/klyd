@@ -198,7 +198,7 @@ constructor() : BaseAudioProcessor() {
         }
     }
 
-    private companion object {
+    companion object {
         fun neutralConfig() =
             EqualizerConfig(
                 enabled = false,

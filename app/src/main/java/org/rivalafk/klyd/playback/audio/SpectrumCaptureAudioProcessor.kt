@@ -26,6 +26,7 @@ import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -49,7 +50,7 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
-            throw UnhandledAudioFormatException(inputAudioFormat)
+            throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
         sampleRate = inputAudioFormat.sampleRate
         return inputAudioFormat

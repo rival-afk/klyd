@@ -163,8 +163,8 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
             }
         }
 
-        binding.eqGraph.bandGains = playbackSettings.equalizerBands.copyOf()
-        binding.eqGraph.onBandChanged = { index, gainDb ->
+        requireBinding().eqGraph.bandGains = playbackSettings.equalizerBands.copyOf()
+        requireBinding().eqGraph.onBandChanged = { index, gainDb ->
             bandSeeks[index]?.progress = gainToProgress(gainDb)
             val bands = playbackSettings.equalizerBands
             bands[index] = gainDb
@@ -321,7 +321,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
 
     private fun updateGraph() {
         val bands = playbackSettings.equalizerBands
-        binding.eqGraph.bandGains = bands.copyOf()
+        requireBinding().eqGraph.bandGains = bands.copyOf()
         val config =
             EqualizerConfig(
                 enabled = playbackSettings.equalizerEnabled,
@@ -330,7 +330,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                 trebleDb = playbackSettings.equalizerTreble,
                 bands = bands,
             )
-        binding.eqGraph.setResponse(
+        requireBinding().eqGraph.setResponse(
             EqualizerAudioProcessor.magnitudeResponseDb(config, 44100f, graphFrequencies()),
         )
     }
