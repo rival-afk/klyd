@@ -54,6 +54,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
+import org.rivalafk.klyd.music.ListeningStats
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
@@ -98,6 +99,8 @@ class ExoPlaybackStateHolder(
     private val restoreScope = CoroutineScope(Dispatchers.IO + saveJob)
     private var currentSaveJob: Job? = null
     private var openAudioEffectSession = false
+    private var statsSongUid: String? = null
+    private var statsPositionMs = 0L
 
     var sessionOngoing = false
         private set
@@ -132,6 +135,30 @@ class ExoPlaybackStateHolder(
             val mediaItem = player.currentMediaItem ?: return Progression.nil()
             val duration = mediaItem.mediaMetadata.extras?.getLong("durationMs") ?: Long.MAX_VALUE
             val clampedPosition = player.currentPosition.coerceAtLeast(0).coerceAtMost(duration)
+
+            // 1.1 listening statistics: accumulate real playback progress, ignoring seeks.
+            val song = mediaItem.song
+            if (song != null && player.isPlaying) {
+                val uid = song.uid.toString()
+                if (statsSongUid == uid) {
+                    val delta = clampedPosition - statsPositionMs
+                    if (delta in 1L..15_000L) {
+                        ListeningStats.record(
+                            song.uid,
+                            song.name.resolve(context),
+                            song.artists.resolveNames(context),
+                            parent?.name?.resolve(context),
+                            delta,
+                        )
+                    }
+                }
+                statsSongUid = uid
+                statsPositionMs = clampedPosition
+            } else {
+                statsSongUid = null
+                statsPositionMs = 0L
+            }
+
             return Progression.from(
                 player.playWhenReady,
                 player.isPlaying,
