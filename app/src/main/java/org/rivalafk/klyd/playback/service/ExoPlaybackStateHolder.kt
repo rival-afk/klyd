@@ -50,6 +50,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
@@ -99,11 +100,14 @@ class ExoPlaybackStateHolder(
     ImageSettings.Listener {
     private val saveJob = Job()
     private val saveScope = CoroutineScope(Dispatchers.IO + saveJob)
+    private val statsJob = Job()
+    private val statsScope = CoroutineScope(Dispatchers.Main + statsJob)
     private val restoreScope = CoroutineScope(Dispatchers.IO + saveJob)
     private var currentSaveJob: Job? = null
     private var openAudioEffectSession = false
     private var statsSongUid: String? = null
     private var statsLastRealtimeMs = 0L
+    private var statsTicker: Job? = null
 
     var sessionOngoing = false
         private set
@@ -117,9 +121,22 @@ class ExoPlaybackStateHolder(
         applyPlaybackRate()
         playbackSettings.registerListener(this)
         imageSettings.registerListener(this)
+
+        // 1.1: sample listening time on our own clock. Progression is only polled on player
+        // events, so hooking stats into it missed almost all of the elapsed time.
+        statsTicker =
+            statsScope.launch {
+                while (isActive) {
+                    recordListeningTick()
+                    delay(1000L)
+                }
+            }
     }
 
     fun release() {
+        statsTicker?.cancel()
+        statsTicker = null
+        statsJob.cancel()
         saveJob.cancel()
         playbackManager.unregisterStateHolder(this)
         musicRepository.removeUpdateListener(this)
@@ -138,32 +155,6 @@ class ExoPlaybackStateHolder(
             val mediaItem = player.currentMediaItem ?: return Progression.nil()
             val duration = mediaItem.mediaMetadata.extras?.getLong("durationMs") ?: Long.MAX_VALUE
             val clampedPosition = player.currentPosition.coerceAtLeast(0).coerceAtMost(duration)
-
-            // 1.1 listening statistics: count actual wall-clock time while playing. Using the
-            // media position missed time whenever progression was polled out of order or a seek
-            // happened, which previously made hours of listening look like a few seconds.
-            val song = mediaItem.song
-            if (song != null && player.isPlaying) {
-                val now = SystemClock.elapsedRealtime()
-                val uid = song.uid.toString()
-                if (statsSongUid == uid && statsLastRealtimeMs > 0L) {
-                    val delta = now - statsLastRealtimeMs
-                    if (delta in 1L..10_000L) {
-                        ListeningStats.record(
-                            song.uid,
-                            song.name.resolve(context),
-                            song.artists.resolveNames(context),
-                            parent?.name?.resolve(context),
-                            delta,
-                        )
-                    }
-                }
-                statsSongUid = uid
-                statsLastRealtimeMs = now
-            } else {
-                statsSongUid = null
-                statsLastRealtimeMs = 0L
-            }
 
             return Progression.from(
                 player.playWhenReady,
@@ -638,6 +629,31 @@ class ExoPlaybackStateHolder(
                 bands = playbackSettings.equalizerBands,
             )
         )
+    }
+
+    private fun recordListeningTick() {
+        val song = player.currentMediaItem?.song
+        if (song == null || !player.isPlaying) {
+            statsSongUid = null
+            statsLastRealtimeMs = 0L
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        val uid = song.uid.toString()
+        if (statsSongUid == uid && statsLastRealtimeMs > 0L) {
+            val delta = now - statsLastRealtimeMs
+            if (delta in 1L..10_000L) {
+                ListeningStats.record(
+                    song.uid,
+                    song.name.resolve(context),
+                    song.artists.resolveNames(context),
+                    parent?.name?.resolve(context),
+                    delta,
+                )
+            }
+        }
+        statsSongUid = uid
+        statsLastRealtimeMs = now
     }
 
     private fun applyPlaybackRate() {
