@@ -526,4 +526,10 @@
     <string name="set_eq_value_hint">Value</string>
     <string name="lbl_db">dB</string>
     <string name="lbl_semitones">st</string>
+    <string name="lbl_listening_stats">Listening statistics</string>
+    <string name="msg_listening_stats_empty">No listening data yet. Play some music and come back.</string>
+    <string name="fmt_listening_stats">Tracks: %1$d\nArtists: %2$d\nPlaylists: %3$d\nTotal listened: %4$s\nYears stored: %5$d</string>
+    <string name="lbl_export_csv">Export CSV</string>
+    <string name="fmt_stats_exported">Saved to Downloads: %1$s</string>
+    <string name="msg_stats_export_failed">Failed to export statistics</string>
 </resources>

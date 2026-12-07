@@ -387,4 +387,10 @@
     <string name="set_eq_value_hint">Значение</string>
     <string name="lbl_db">дБ</string>
     <string name="lbl_semitones">п/т</string>
+    <string name="lbl_listening_stats">Статистика прослушивания</string>
+    <string name="msg_listening_stats_empty">Пока нет данных. Послушайте музыку и вернитесь сюда.</string>
+    <string name="fmt_listening_stats">Треков: %1$d\nИсполнителей: %2$d\nПлейлистов: %3$d\nВсего прослушано: %4$s\nЛет в архиве: %5$d</string>
+    <string name="lbl_export_csv">Экспорт CSV</string>
+    <string name="fmt_stats_exported">Сохранено в Загрузки: %1$s</string>
+    <string name="msg_stats_export_failed">Не удалось экспортировать статистику</string>
 </resources>
