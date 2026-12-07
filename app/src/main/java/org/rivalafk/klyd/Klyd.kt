@@ -32,6 +32,8 @@ import org.rivalafk.klyd.music.ListeningStats
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.ui.UISettings
 import org.rivalafk.klyd.util.CopyleftNoticeTree
+import org.rivalafk.klyd.util.CrashReporter
+import org.rivalafk.klyd.util.RemoteErrorTree
 import timber.log.Timber
 
 /**
@@ -48,6 +50,8 @@ class Klyd : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Install before any other initialization so startup crashes are reported too.
+        CrashReporter.init(this)
         @Suppress("KotlinConstantConditions")
         if (
             BuildConfig.APPLICATION_ID != "org.rivalafk.klyd" &&
@@ -57,6 +61,8 @@ class Klyd : Application() {
         } else if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
+        // ERROR/ASSERT logs are uploaded in both debug and release builds.
+        Timber.plant(RemoteErrorTree())
 
         LastPlayed.init(this)
         ListeningStats.init(this)
@@ -84,6 +90,11 @@ class Klyd : Application() {
                     .build(),
             ),
         )
+    }
+
+    override fun onTerminate() {
+        CrashReporter.onProcessTerminated()
+        super.onTerminate()
     }
 
     companion object {
