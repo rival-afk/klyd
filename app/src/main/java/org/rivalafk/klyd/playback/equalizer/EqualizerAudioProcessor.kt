@@ -25,6 +25,7 @@ import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import javax.inject.Inject
 import kotlin.math.PI
+import kotlin.math.log10
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -206,6 +207,41 @@ constructor() : BaseAudioProcessor() {
                 trebleDb = 0f,
                 bands = FloatArray(EqualizerFrequencies.size),
             )
+
+        /** Magnitude response in dB at [frequencies] for [config], matching the live DSP. */
+        fun magnitudeResponseDb(
+            config: EqualizerConfig,
+            sampleRate: Float,
+            frequencies: FloatArray,
+        ): FloatArray {
+            val coefficients = mutableListOf<Coefficients>()
+            coefficients.add(lowShelf(120f, sampleRate, config.bassDb))
+            coefficients.add(highShelf(5000f, sampleRate, config.trebleDb))
+            EqualizerFrequencies.forEachIndexed { index, frequency ->
+                coefficients.add(
+                    peaking(frequency, sampleRate, config.bands.getOrElse(index) { 0f })
+                )
+            }
+            val gain = 10f.pow(config.preampDb / 20f)
+            return FloatArray(frequencies.size) { index ->
+                val w = 2.0 * PI * frequencies[index] / sampleRate
+                var magnitude = 1.0
+                for (c in coefficients) {
+                    val cosW = cos(w)
+                    val sinW = -sin(w)
+                    val cos2 = cos(2.0 * w)
+                    val sin2 = -sin(2.0 * w)
+                    val bReal = c.b0 + c.b1 * cosW + c.b2 * cos2
+                    val bImag = c.b1 * sinW + c.b2 * sin2
+                    val aReal = 1.0 + c.a1 * cosW + c.a2 * cos2
+                    val aImag = c.a1 * sinW + c.a2 * sin2
+                    magnitude *=
+                        sqrt(bReal * bReal + bImag * bImag) /
+                            sqrt(aReal * aReal + aImag * aImag)
+                }
+                (20.0 * log10(magnitude * gain)).toFloat()
+            }
+        }
 
         /** RBJ peaking EQ with a fixed Q of 1.0. */
         fun peaking(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
