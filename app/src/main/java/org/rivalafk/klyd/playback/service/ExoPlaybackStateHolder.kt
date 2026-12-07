@@ -21,6 +21,7 @@ package org.rivalafk.klyd.playback.service
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
+import android.media.audiofx.Visualizer
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import androidx.annotation.OptIn
@@ -62,6 +63,7 @@ import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
+import org.rivalafk.klyd.playback.audio.LiveSpectrum
 import org.rivalafk.klyd.playback.audio.SpectrumCaptureAudioProcessor
 import org.rivalafk.klyd.playback.audio.TimeStretchAudioProcessor
 import org.rivalafk.klyd.playback.equalizer.EqualizerAudioProcessor
@@ -109,6 +111,7 @@ class ExoPlaybackStateHolder(
     private var statsSongUid: String? = null
     private var statsLastRealtimeMs = 0L
     private var statsTicker: Job? = null
+    private var visualizer: Visualizer? = null
 
     var sessionOngoing = false
         private set
@@ -135,6 +138,7 @@ class ExoPlaybackStateHolder(
     }
 
     fun release() {
+        releaseVisualizer()
         statsTicker?.cancel()
         statsTicker = null
         statsJob.cancel()
@@ -630,6 +634,50 @@ class ExoPlaybackStateHolder(
                 bands = playbackSettings.equalizerBands,
             )
         )
+    }
+
+    override fun onAudioSessionIdChanged(audioSessionId: Int) {
+        setupVisualizer(audioSessionId)
+    }
+
+    private fun setupVisualizer(audioSessionId: Int) {
+        releaseVisualizer()
+        if (audioSessionId == 0) return
+        try {
+            val viz =
+                Visualizer(audioSessionId).apply {
+                    captureSize = Visualizer.getCaptureSizeRange()[1]
+                    setDataCaptureListener(
+                        object : Visualizer.OnDataCaptureListener {
+                            override fun onWaveformDataCapture(
+                                visualizer: Visualizer?,
+                                waveform: ByteArray?,
+                                samplingRate: Int,
+                            ) {
+                                if (waveform != null) LiveSpectrum.updateFromWaveform(waveform)
+                            }
+
+                            override fun onFftDataCapture(
+                                visualizer: Visualizer?,
+                                fft: ByteArray?,
+                                samplingRate: Int,
+                            ) = Unit
+                        },
+                        20_000,
+                        true,
+                        false,
+                    )
+                    enabled = true
+                }
+            visualizer = viz
+        } catch (error: Exception) {
+            L.w("Spectrum visualizer unavailable: ${error.message}")
+        }
+    }
+
+    private fun releaseVisualizer() {
+        visualizer?.release()
+        visualizer = null
     }
 
     private fun recordListeningTick() {
