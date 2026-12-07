@@ -34,7 +34,7 @@
     <string name="lbl_version">Версия</string>
     <string name="lbl_code">Исходный код</string>
     <string name="lbl_licenses">Лицензии</string>
-    <string name="lbl_author_name">Разработано Александром Кейпхартом</string>
+    <string name="lbl_author_name">rival-afk</string>
     <string name="set_root_title">Настройки</string>
     <string name="set_ui">Внешний вид</string>
     <string name="set_theme">Тема</string>

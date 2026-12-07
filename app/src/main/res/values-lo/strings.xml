@@ -112,7 +112,7 @@
     <string name="lbl_copied">ຄັດລອກແລ້ວ</string>
     <string name="lbl_report">ລາຍງານ</string>
     <string name="lbl_author">ຜູ້ຂຽນ</string>
-    <string name="lbl_author_name">ອະເລັກຊານເດີ ເຄບຮາດ</string>
+    <string name="lbl_author_name">rival-afk</string>
     <string name="lbl_feedback">ຄຳຕຳນິຕິຊົມ</string>
     <string name="lbl_github">ແຈ້ງບັນຫາໃນ GitHub</string>
     <string name="lbl_email">ສົ່ງອີເມລ໌</string>
