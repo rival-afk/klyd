@@ -18,6 +18,9 @@
  
 package com.google.android.material.slider
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
@@ -32,15 +35,13 @@ import android.graphics.RectF
 import android.provider.Settings
 import android.util.AttributeSet
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.annotation.Px
 import androidx.core.content.res.getDimensionPixelSizeOrThrow
 import androidx.core.content.withStyledAttributes
 import androidx.core.graphics.withSave
 import androidx.core.view.isVisible
-import androidx.dynamicanimation.animation.FloatValueHolder
-import androidx.dynamicanimation.animation.SpringAnimation
 import com.google.android.material.R as MR
-import com.google.android.material.motion.MotionUtils
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -84,7 +85,7 @@ constructor(
     private var tmpTrackTintList: ColorStateList = trackActiveTintList
     private var linearActiveTrackSuppressed = false
 
-    private var waveTransitionAnimation: SpringAnimation? = null
+    private var waveTransitionAnimation: ValueAnimator? = null
     private var currentAmplitudeFraction = MIN_VISIBLE_WAVE_FRACTION
     private var waveEnabled = false
 
@@ -554,42 +555,37 @@ constructor(
         waveTransitionAnimation?.cancel()
         waveTransitionAnimation = null
 
-        // Use a standard M3 animation
-        // Not using Klyd anim utils due to this being outside the Klyd pkg
-        // TODO: Could move it inside the pkg honestly
-        val springAnimation =
-            SpringAnimation(FloatValueHolder(currentAmplitudeFraction)).apply {
-                spring =
-                    MotionUtils.resolveThemeSpringForce(
-                        context,
-                        MR.attr.motionSpringFastEffects,
-                        MR.style.Motion_Material3_Spring_Standard_Fast_Effects,
-                    )
-                setStartValue(currentAmplitudeFraction)
-                setMinimumVisibleChange(MIN_SPRING_VISIBLE_CHANGE)
-                addUpdateListener { _, value, _ ->
-                    currentAmplitudeFraction = value
+        // A single eased 0.5s morph reads much more clearly than a spring here: the straight
+        // progress bar visibly folds into the travelling wave and unfolds back into a line.
+        val animator =
+            ValueAnimator.ofFloat(currentAmplitudeFraction, clampedTarget).apply {
+                duration = WAVE_MORPH_DURATION_MS
+                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener {
+                    currentAmplitudeFraction = it.animatedValue as Float
                     ensurePhaseTickerState()
                     invalidate()
                 }
-                addEndListener { _, canceled, value, _ ->
-                    // A finished spring must no longer keep the phase ticker running.
-                    if (waveTransitionAnimation === this) {
-                        waveTransitionAnimation = null
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            // A finished morph must no longer keep the phase ticker running.
+                            if (waveTransitionAnimation === animation) {
+                                waveTransitionAnimation = null
+                            }
+                            currentAmplitudeFraction = clampedTarget
+                            updateActiveTrackSuppression()
+                            ensurePhaseTickerState()
+                            invalidate()
+                            onFinished?.invoke()
+                        }
                     }
-                    currentAmplitudeFraction = value
-                    updateActiveTrackSuppression()
-                    ensurePhaseTickerState()
-                    invalidate()
-                    if (!canceled) {
-                        onFinished?.invoke()
-                    }
-                }
+                )
             }
 
-        waveTransitionAnimation = springAnimation
+        waveTransitionAnimation = animator
         updateActiveTrackSuppression()
-        springAnimation.animateToFinalPosition(clampedTarget)
+        animator.start()
     }
 
     private fun ensurePhaseTickerState() {
@@ -813,6 +809,7 @@ constructor(
         const val MIN_SPRING_VISIBLE_CHANGE = 0.001f
         const val DEFAULT_WAVE_RAMP_PROGRESS_MAX = 0.03f
         const val MIN_VISIBLE_WAVE_FRACTION = 0.001f
+        private const val WAVE_MORPH_DURATION_MS = 500L
         const val MIN_PHASE_FRACTION = 0.0001f
         const val EPSILON = 0.0001f
         const val WAVE_SMOOTHNESS = 0.48f
