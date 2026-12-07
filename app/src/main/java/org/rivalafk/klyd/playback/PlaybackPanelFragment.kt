@@ -285,7 +285,7 @@ class PlaybackPanelFragment :
         }
         repeatIconRes = iconRes
         repeatState = repeatMode != RepeatMode.NONE
-        animateStateChange(requireBinding().playbackRepeat, repeatState, iconRes)
+        animateStateChange(requireBinding().playbackRepeat, repeatMode != RepeatMode.NONE, iconRes)
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
@@ -303,7 +303,7 @@ class PlaybackPanelFragment :
         }
         shuffleState = isShuffled
         shuffleIconRes = shuffledIcon(isShuffled)
-        animateStateChange(requireBinding().playbackShuffle, isShuffled, shuffleIconRes)
+        animateStateChange(requireBinding().playbackShuffle, isShuffled, shuffleIconRes!!)
     }
 
     private fun shuffledIcon(isShuffled: Boolean) =
@@ -326,10 +326,10 @@ class PlaybackPanelFragment :
             }
             return
         }
-        ValueAnimator.ofInt(oldIcon.alpha, 0)
-            .setDuration(ICON_FADE_OUT_MS)
-            .setInterpolator(AccelerateInterpolator(1.2f))
-            .apply {
+        val fadeOut =
+            ValueAnimator.ofInt(oldIcon.alpha, 0).apply {
+                duration = ICON_FADE_OUT_MS
+                interpolator = AccelerateInterpolator(1.2f)
                 addUpdateListener { oldIcon.alpha = it.animatedValue as Int }
                 addListener(
                     object : AnimatorListenerAdapter() {
@@ -340,18 +340,20 @@ class PlaybackPanelFragment :
                             }
                             val newIcon = button.icon?.mutate() ?: return
                             newIcon.alpha = 0
-                            ValueAnimator.ofInt(0, 255)
-                                .setDuration(ICON_FADE_IN_MS)
-                                .setInterpolator(DecelerateInterpolator(1.5f))
-                                .apply {
-                                    addUpdateListener { newIcon.alpha = it.animatedValue as Int }
-                                    start()
+                            val fadeIn =
+                                ValueAnimator.ofInt(0, 255).apply {
+                                    duration = ICON_FADE_IN_MS
+                                    interpolator = DecelerateInterpolator(1.5f)
+                                    addUpdateListener {
+                                        newIcon.alpha = it.animatedValue as Int
+                                    }
                                 }
+                            fadeIn.start()
                         }
                     }
                 )
-                start()
             }
+        fadeOut.start()
     }
 
     private fun updatePager(queue: PagerQueue) {

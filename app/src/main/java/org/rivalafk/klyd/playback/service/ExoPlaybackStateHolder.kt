@@ -55,6 +55,8 @@ import kotlinx.coroutines.yield
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.ListeningStats
+import org.rivalafk.klyd.music.resolve
+import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
