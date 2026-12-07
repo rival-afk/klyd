@@ -18,6 +18,7 @@
 
 package org.rivalafk.klyd.playback.audio
 
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
@@ -42,6 +43,9 @@ import kotlin.math.ceil
 class TimeStretchAudioProcessor : BaseAudioProcessor() {
     @Volatile private var speed = 1f
     @Volatile private var pitch = 1f
+    private var nativeSpeed = 1f
+    private var nativePitch = 1f
+    private var applyAtRealtimeMs = Long.MAX_VALUE
 
     private var pendingSampleRate = 0
     private var pendingChannelCount = 0
@@ -61,18 +65,16 @@ class TimeStretchAudioProcessor : BaseAudioProcessor() {
         val coerced = value.coerceIn(0.01f, 10f)
         if (speed == coerced) return
         speed = coerced
-        if (nativeHandle != 0L) {
-            NativeStretch.nativeSetParameters(nativeHandle, speed, pitch)
-        }
+        // Keep the current sound running while the new tempo is being prepared, then switch
+        // once at a buffer boundary instead of changing parameters mid-stream.
+        applyAtRealtimeMs = SystemClock.elapsedRealtime() + SWITCH_DELAY_MS
     }
 
     fun setPitch(value: Float) {
         val coerced = value.coerceIn(0.01f, 16f)
         if (pitch == coerced) return
         pitch = coerced
-        if (nativeHandle != 0L) {
-            NativeStretch.nativeSetParameters(nativeHandle, speed, pitch)
-        }
+        applyAtRealtimeMs = SystemClock.elapsedRealtime() + SWITCH_DELAY_MS
     }
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
@@ -118,6 +120,9 @@ class TimeStretchAudioProcessor : BaseAudioProcessor() {
         if (nativeHandle != 0L) {
             NativeStretch.nativeReset(nativeHandle)
             NativeStretch.nativeSetParameters(nativeHandle, speed, pitch)
+            nativeSpeed = speed
+            nativePitch = pitch
+            applyAtRealtimeMs = Long.MAX_VALUE
         }
     }
 
@@ -128,6 +133,8 @@ class TimeStretchAudioProcessor : BaseAudioProcessor() {
             inputBuffer.position(inputBuffer.limit())
             return
         }
+
+        applyPendingParametersIfDue()
 
         val bytesPerFrame = channelCount * 2
         val frames = inputBuffer.remaining() / bytesPerFrame
@@ -200,6 +207,9 @@ class TimeStretchAudioProcessor : BaseAudioProcessor() {
         releaseNative()
         speed = 1f
         pitch = 1f
+        nativeSpeed = 1f
+        nativePitch = 1f
+        applyAtRealtimeMs = Long.MAX_VALUE
         pendingSampleRate = 0
         pendingChannelCount = 0
         sampleRate = 0
@@ -249,6 +259,18 @@ class TimeStretchAudioProcessor : BaseAudioProcessor() {
             pendingOutput = output
             outputFramesProduced += written
         }
+    }
+
+    private fun applyPendingParametersIfDue() {
+        val handle = nativeHandle
+        if (handle == 0L || applyAtRealtimeMs == Long.MAX_VALUE) return
+        if (SystemClock.elapsedRealtime() < applyAtRealtimeMs) return
+        if (nativeSpeed != speed || nativePitch != pitch) {
+            NativeStretch.nativeSetParameters(handle, speed, pitch)
+            nativeSpeed = speed
+            nativePitch = pitch
+        }
+        applyAtRealtimeMs = Long.MAX_VALUE
     }
 
     private fun releaseNative() {

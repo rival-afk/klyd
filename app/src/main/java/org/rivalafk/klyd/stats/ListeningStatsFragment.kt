@@ -122,8 +122,7 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
                 }
                 .sortedByDescending { it.second }
                 .map { (label, ms) ->
-                    getString(R.string.fmt_stats_daypart, label, ListeningStats.formatDuration(ms))
-                        to ms
+                    getString(R.string.fmt_stats_daypart, label, ListeningStats.formatDuration(ms)) to ms
                 }
         }
         appendSection(builder, R.string.lbl_stats_years) {
