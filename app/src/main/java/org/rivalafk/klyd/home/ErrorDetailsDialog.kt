@@ -88,7 +88,7 @@ class ErrorDetailsDialog : ViewBindingMaterialDialogFragment<DialogErrorDetailsB
     private companion object {
         /** The URL to the bug report issue form */
         const val LINK_ISSUES =
-            "https://github.com/rival-afk/Klyd/issues/new" +
+            "https://github.com/rival-afk/klyd/issues/new" +
                 "?assignees=rival-afk&labels=bug&projects=&template=bug-crash-report.yml"
     }
 }
