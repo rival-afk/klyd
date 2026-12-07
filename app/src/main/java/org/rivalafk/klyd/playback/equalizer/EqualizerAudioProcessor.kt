@@ -244,7 +244,7 @@ constructor() : BaseAudioProcessor() {
         }
 
         /** RBJ peaking EQ with a fixed Q of 1.0. */
-        fun peaking(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
+        private fun peaking(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
             if (gainDb == 0f || frequency >= sampleRate / 2f) return Coefficients.IDENTITY
             val w0 = 2.0 * PI * frequency / sampleRate
             val alpha = sin(w0) / 2.0 // Q = 1.0
@@ -266,7 +266,7 @@ constructor() : BaseAudioProcessor() {
         }
 
         /** RBJ low shelf, slope S = 1.0. */
-        fun lowShelf(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
+        private fun lowShelf(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
             if (gainDb == 0f || frequency >= sampleRate / 2f) return Coefficients.IDENTITY
             val w0 = 2.0 * PI * frequency / sampleRate
             val c = cos(w0)
@@ -289,7 +289,7 @@ constructor() : BaseAudioProcessor() {
         }
 
         /** RBJ high shelf, slope S = 1.0. */
-        fun highShelf(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
+        private fun highShelf(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
             if (gainDb == 0f || frequency >= sampleRate / 2f) return Coefficients.IDENTITY
             val w0 = 2.0 * PI * frequency / sampleRate
             val c = cos(w0)
