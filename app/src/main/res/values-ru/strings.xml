@@ -406,4 +406,6 @@
     <string name="lbl_evening">Вечер</string>
     <string name="lbl_night">Ночь</string>
     <string name="fmt_stats_hour">%1$d:00 — %2$s</string>
+    <string name="lbl_unknown_artist">Неизвестный исполнитель</string>
+    <string name="lbl_stats_hours">По часам</string>
 </resources>

@@ -545,4 +545,6 @@
     <string name="lbl_evening">Evening</string>
     <string name="lbl_night">Night</string>
     <string name="fmt_stats_hour">%1$d:00 — %2$s</string>
+    <string name="lbl_unknown_artist">Unknown artist</string>
+    <string name="lbl_stats_hours">By hour</string>
 </resources>
