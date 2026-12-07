@@ -102,7 +102,7 @@ class ExoPlaybackStateHolder(
     private var currentSaveJob: Job? = null
     private var openAudioEffectSession = false
     private var statsSongUid: String? = null
-    private var statsPositionMs = 0L
+    private var statsLastRealtimeMs = 0L
 
     var sessionOngoing = false
         private set
@@ -138,13 +138,16 @@ class ExoPlaybackStateHolder(
             val duration = mediaItem.mediaMetadata.extras?.getLong("durationMs") ?: Long.MAX_VALUE
             val clampedPosition = player.currentPosition.coerceAtLeast(0).coerceAtMost(duration)
 
-            // 1.1 listening statistics: accumulate real playback progress, ignoring seeks.
+            // 1.1 listening statistics: count actual wall-clock time while playing. Using the
+            // media position missed time whenever progression was polled out of order or a seek
+            // happened, which previously made hours of listening look like a few seconds.
             val song = mediaItem.song
             if (song != null && player.isPlaying) {
+                val now = SystemClock.elapsedRealtime()
                 val uid = song.uid.toString()
-                if (statsSongUid == uid) {
-                    val delta = clampedPosition - statsPositionMs
-                    if (delta in 1L..15_000L) {
+                if (statsSongUid == uid && statsLastRealtimeMs > 0L) {
+                    val delta = now - statsLastRealtimeMs
+                    if (delta in 1L..10_000L) {
                         ListeningStats.record(
                             song.uid,
                             song.name.resolve(context),
@@ -155,10 +158,10 @@ class ExoPlaybackStateHolder(
                     }
                 }
                 statsSongUid = uid
-                statsPositionMs = clampedPosition
+                statsLastRealtimeMs = now
             } else {
                 statsSongUid = null
-                statsPositionMs = 0L
+                statsLastRealtimeMs = 0L
             }
 
             return Progression.from(

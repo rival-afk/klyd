@@ -20,6 +20,7 @@ package org.rivalafk.klyd.music
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -32,10 +33,10 @@ import java.util.concurrent.ConcurrentHashMap
 import org.rivalafk.musikr.Music
 
 /**
- * Persistent, year-bucketed listening statistics.
+ * Persistent, year/hour-bucketed listening statistics.
  *
- * Only the last five years are kept. Writes are debounced so playback never touches disk on the
- * audio/position update path.
+ * Only the last five years are kept. Deltas are debounced before touching disk, while [snapshot]
+ * merges pending values so the UI can tick in real time.
  */
 object ListeningStats {
     private const val PREFS_NAME = "klyd_listening_stats"
@@ -44,7 +45,7 @@ object ListeningStats {
     private const val SEP = '\u0001'
     private const val FLUSH_DELAY_MS = 3000L
 
-    @Volatile private var prefs: android.content.SharedPreferences? = null
+    @Volatile private var prefs: SharedPreferences? = null
 
     private val pending = ConcurrentHashMap<String, Long>()
     private val handler = Handler(Looper.getMainLooper())
@@ -52,12 +53,29 @@ object ListeningStats {
 
     data class Entry(
         val year: Int,
+        val hour: Int,
         val uid: String,
         val title: String,
         val artists: String,
         val playlist: String,
         val listenedMs: Long,
-    )
+    ) {
+        val dayPart: DayPart
+            get() =
+                when (hour) {
+                    in 5..11 -> DayPart.MORNING
+                    in 12..17 -> DayPart.DAY
+                    in 18..22 -> DayPart.EVENING
+                    else -> DayPart.NIGHT
+                }
+    }
+
+    enum class DayPart {
+        MORNING,
+        DAY,
+        EVENING,
+        NIGHT,
+    }
 
     fun init(context: Context) {
         val loaded =
@@ -66,7 +84,7 @@ object ListeningStats {
         pruneOldYears(loaded)
     }
 
-    /** Adds listened time for [uid]. Huge jumps are seeks, not listening, and are ignored. */
+    /** Adds wall-clock listening time for [uid]. Huge jumps (app suspended) are ignored. */
     fun record(
         uid: Music.UID,
         title: String,
@@ -74,10 +92,10 @@ object ListeningStats {
         playlist: String?,
         deltaMs: Long,
     ) {
-        if (deltaMs <= 0L || deltaMs > 15_000L) return
-        val year = currentYear()
-        val key = "$year|$uid"
-        pending[key] = (pending[key] ?: readMs(key)) + deltaMs
+        if (deltaMs <= 0L || deltaMs > 10_000L) return
+        val now = Calendar.getInstance()
+        val key = "${now.get(Calendar.YEAR)}|$uid|${now.get(Calendar.HOUR_OF_DAY)}"
+        pending[key] = (pending[key] ?: 0L) + deltaMs
 
         val shared = prefs ?: return
         if (!shared.contains(META_PREFIX + key)) {
@@ -93,47 +111,59 @@ object ListeningStats {
         handler.postDelayed(flushRunnable, FLUSH_DELAY_MS)
     }
 
-    /** Forces any pending deltas to disk. Safe to call from a settings screen before export. */
     fun flush() {
         val shared = prefs ?: return
         if (pending.isEmpty()) return
         val editor = shared.edit()
-        pending.forEach { (key, value) -> editor.putLong(key, value) }
+        pending.forEach { (key, value) ->
+            editor.putLong(key, (shared.getLong(key, 0L)) + value)
+        }
         pending.clear()
         editor.apply()
     }
 
-    fun entries(): List<Entry> {
-        flush()
-        val shared = prefs ?: return emptyList()
-        val result = mutableListOf<Entry>()
-        for ((key, value) in shared.all) {
-            if (value !is Long || key.startsWith(META_PREFIX)) continue
-            val parts = key.split('|', limit = 2)
-            if (parts.size != 2) continue
-            val year = parts[0].toIntOrNull() ?: continue
-            val meta = shared.getString(META_PREFIX + key, "") ?: ""
-            val fields = meta.split(SEP, limit = 3)
-            result += Entry(
-                year = year,
-                uid = parts[1],
-                title = fields.getOrNull(0).takeUnless { it.isNullOrEmpty() } ?: parts[1],
-                artists = fields.getOrNull(1).orEmpty(),
-                playlist = fields.getOrNull(2).orEmpty(),
-                listenedMs = value,
-            )
+    /** Current data including deltas that have not been flushed yet. */
+    fun snapshot(): List<Entry> {
+        val result = mutableMapOf<String, Entry>()
+        val shared = prefs
+        if (shared != null) {
+            for ((key, value) in shared.all) {
+                if (value !is Long || key.startsWith(META_PREFIX)) continue
+                val entry = parseEntry(shared, key, value) ?: continue
+                result[key] = entry
+            }
         }
-        return result.sortedWith(compareByDescending<Entry> { it.year }.thenByDescending { it.listenedMs })
+        for ((key, value) in pending) {
+            val existing = result[key]
+            val meta = shared?.getString(META_PREFIX + key, "")
+            result[key] =
+                if (existing != null) {
+                    existing.copy(listenedMs = existing.listenedMs + value)
+                } else {
+                    parseMeta(key, meta, value)
+                }
+        }
+        return result.values.sortedWith(
+            compareByDescending<Entry> { it.year }
+                .thenByDescending { it.listenedMs },
+        )
     }
 
-    /** Aggregates raw entries into a CSV and writes it to Downloads. Returns the display name. */
+    fun entries(): List<Entry> {
+        flush()
+        return snapshot()
+    }
+
     fun export(context: Context, name: String = "klyd-listening-stats.csv"): String? {
         flush()
-        val header = "year;track;artist;playlist;listened_ms;listened_time"
+        val header =
+            "year;hour;day_part;track;artist;playlist;listened_ms;listened_time"
         val rows =
             entries().map { entry ->
                 listOf(
                     entry.year.toString(),
+                    entry.hour.toString(),
+                    entry.dayPart.name,
                     entry.title,
                     entry.artists,
                     entry.playlist,
@@ -160,8 +190,7 @@ object ListeningStats {
             context.contentResolver.update(uri, values, null, null)
             name
         } else {
-            val dir =
-                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return null
+            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return null
             val file = File(dir, name)
             file.writeText(csv)
             file.absolutePath
@@ -174,17 +203,35 @@ object ListeningStats {
         prefs?.edit { clear().apply() }
     }
 
-    private fun readMs(key: String): Long = prefs?.getLong(key, 0L) ?: 0L
+    private fun parseEntry(shared: SharedPreferences, key: String, value: Long): Entry? {
+        val parts = key.split('|')
+        if (parts.size != 3) return null
+        return parseMeta(key, shared.getString(META_PREFIX + key, ""), value)
+    }
 
-    private fun currentYear(): Int = Calendar.getInstance().get(Calendar.YEAR)
+    private fun parseMeta(key: String, meta: String?, value: Long): Entry {
+        val parts = key.split('|')
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: 0
+        val uid = parts.getOrNull(1).orEmpty()
+        val hour = parts.getOrNull(2)?.toIntOrNull() ?: 0
+        val fields = (meta ?: "").split(SEP, limit = 3)
+        return Entry(
+            year = year,
+            hour = hour,
+            uid = uid,
+            title = fields.getOrNull(0).takeUnless { it.isNullOrEmpty() } ?: uid,
+            artists = fields.getOrNull(1).orEmpty(),
+            playlist = fields.getOrNull(2).orEmpty(),
+            listenedMs = value,
+        )
+    }
 
-    private fun pruneOldYears(shared: android.content.SharedPreferences) {
-        val oldest = currentYear() - KEEP_YEARS + 1
+    private fun pruneOldYears(shared: SharedPreferences) {
+        val oldest = Calendar.getInstance().get(Calendar.YEAR) - KEEP_YEARS + 1
         val editor = shared.edit()
         var changed = false
         for (key in shared.all.keys) {
-            val yearKey = key.removePrefix(META_PREFIX).split('|', limit = 2).first()
-            val year = yearKey.toIntOrNull() ?: continue
+            val year = key.removePrefix(META_PREFIX).split('|').first().toIntOrNull() ?: continue
             if (year < oldest) {
                 editor.remove(key)
                 changed = true
@@ -193,11 +240,15 @@ object ListeningStats {
         if (changed) editor.apply()
     }
 
-    private fun formatDuration(ms: Long): String {
+    fun formatDuration(ms: Long): String {
         val totalSeconds = ms / 1000
         val hours = totalSeconds / 3600
         val minutes = (totalSeconds % 3600) / 60
         val seconds = totalSeconds % 60
-        return "%d:%02d:%02d".format(hours, minutes, seconds)
+        return if (hours > 0) {
+            "%d:%02d:%02d".format(hours, minutes, seconds)
+        } else {
+            "%d:%02d".format(minutes, seconds)
+        }
     }
 }
