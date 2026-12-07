@@ -393,4 +393,17 @@
     <string name="lbl_export_csv">Экспорт CSV</string>
     <string name="fmt_stats_exported">Сохранено в Загрузки: %1$s</string>
     <string name="msg_stats_export_failed">Не удалось экспортировать статистику</string>
+    <string name="lbl_stats_total">Всего прослушано</string>
+    <string name="fmt_stats_total">Прослушано %1$s</string>
+    <string name="lbl_stats_artists">Исполнители</string>
+    <string name="lbl_stats_tracks">Треки</string>
+    <string name="lbl_stats_time_of_day">Время суток</string>
+    <string name="lbl_stats_years">Годы</string>
+    <string name="lbl_clear">Очистить</string>
+    <string name="fmt_stats_daypart">%1$s — %2$s</string>
+    <string name="lbl_morning">Утро</string>
+    <string name="lbl_day">День</string>
+    <string name="lbl_evening">Вечер</string>
+    <string name="lbl_night">Ночь</string>
+    <string name="fmt_stats_hour">%1$d:00 — %2$s</string>
 </resources>
