@@ -650,16 +650,16 @@ class ExoPlaybackStateHolder(
                     setDataCaptureListener(
                         object : Visualizer.OnDataCaptureListener {
                             override fun onWaveformDataCapture(
-                                visualizer: Visualizer?,
-                                waveform: ByteArray?,
+                                visualizer: Visualizer,
+                                waveform: ByteArray,
                                 samplingRate: Int,
                             ) {
-                                if (waveform != null) LiveSpectrum.updateFromWaveform(waveform)
+                                LiveSpectrum.updateFromWaveform(waveform)
                             }
 
                             override fun onFftDataCapture(
-                                visualizer: Visualizer?,
-                                fft: ByteArray?,
+                                visualizer: Visualizer,
+                                fft: ByteArray,
                                 samplingRate: Int,
                             ) = Unit
                         },
