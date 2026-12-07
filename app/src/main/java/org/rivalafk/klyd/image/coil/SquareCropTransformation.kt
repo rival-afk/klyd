@@ -32,13 +32,16 @@ import kotlin.math.min
  * @author rival-afk (rival-afk)
  */
 class SquareCropTransformation : Transformation() {
+    private val cropZoom = 0.97f
+
     override val cacheKey: String
         get() = "SquareCropTransformation"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
-        // Find the smaller dimension and then take a center portion of the image that
-        // has that size.
-        val dstSize = min(input.width, input.height)
+        // Find the smaller dimension and take a slightly tighter center crop. The extra 3%
+        // removes baked-in cover borders and any transparent edge left by imperfect artwork.
+        val dstSize =
+            (min(input.width, input.height) * cropZoom).toInt().coerceAtLeast(1)
         val x = (input.width - dstSize) / 2
         val y = (input.height - dstSize) / 2
         val dst = Bitmap.createBitmap(input, x, y, dstSize, dstSize)

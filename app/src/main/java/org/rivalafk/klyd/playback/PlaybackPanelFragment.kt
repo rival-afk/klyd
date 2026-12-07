@@ -290,7 +290,11 @@ class PlaybackPanelFragment :
             return
         }
         playingState = isPlaying
-        animateStateChange(requireBinding().playbackPlayPause, isPlaying)
+        animateStateChange(
+            requireBinding().playbackPlayPause,
+            isPlaying,
+            if (isPlaying) R.drawable.ic_pause_24 else R.drawable.ic_play_24,
+        )
         requireBinding().playbackSeekBar?.setWaveEnabled(isPlaying)
     }
 
@@ -337,7 +341,10 @@ class PlaybackPanelFragment :
                     if (!swapped && progress >= ICON_SWAP_POINT) {
                         swapped = true
                         button.isChecked = checked
-                        if (iconRes != null) button.setIconResource(iconRes)
+                        if (iconRes != null) {
+                            button.setIconResource(iconRes)
+                            button.icon?.mutate()?.alpha = 0
+                        }
                     }
                     val icon = button.icon?.mutate()
                     icon?.alpha = (fade * 255f).toInt().coerceIn(0, 255)

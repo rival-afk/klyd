@@ -531,12 +531,9 @@ constructor(context: Context, attrs: AttributeSet? = null, @AttrRes defStyleAttr
         val bounds = RectF(0f, 0f, size.width.toFloat(), size.height.toFloat())
         val cornerRadius = shapeAppearanceModel.topLeftCornerSize.getCornerSize(bounds)
         val cornersTransformation = RoundedRectTransformation(cornerRadius)
-        val circular = shapeAppearanceModel.topLeftCornerSize is RelativeCornerSize
-        if (circular || imageSettings.forceSquareCovers) {
-            request.transformations(SquareCropTransformation.INSTANCE, cornersTransformation)
-        } else {
-            request.transformations(cornersTransformation)
-        }
+        // Always center-crop to the view's aspect first, then round. Without this, wide or tall
+        // artwork is letterboxed and a dark strip shows along the rounded edges.
+        request.transformations(SquareCropTransformation.INSTANCE, cornersTransformation)
 
         // Dispose of any previous image request and load a new image.
         CoilUtils.dispose(image)
