@@ -20,7 +20,9 @@ package org.rivalafk.klyd.image
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Matrix
 import android.graphics.PixelFormat
@@ -58,6 +60,7 @@ import kotlin.math.min
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.image.coil.GalleryCoverCollection
 import org.rivalafk.klyd.image.coil.SmatteringCoverComposition
+import org.rivalafk.klyd.image.coil.RoundedRectTransformation
 import org.rivalafk.klyd.image.coil.SquareCropTransformation
 import org.rivalafk.klyd.image.coil.StackCoverComposition
 import org.rivalafk.klyd.ui.Effect
@@ -204,11 +207,19 @@ constructor(context: Context, attrs: AttributeSet? = null, @AttrRes defStyleAttr
             // Configure every child (including the artwork) to share the same outline. Clipping
             // the ImageView to its MaterialShapeDrawable background keeps the corner radius in
             // sync with the actual view bounds instead of the bitmap Coil happened to decode.
+            val isArtwork = child == image
             child.apply {
-                clipToOutline = true
+                // The artwork is rounded in the bitmap itself; a second outline clip would draw
+                // a slightly different edge and leave visible seams at the corners.
+                clipToOutline = !isArtwork
                 background =
                     MaterialShapeDrawable().apply {
-                        fillColor = context.getColorCompat(R.color.sel_cover_bg)
+                        fillColor =
+                            if (isArtwork) {
+                                ColorStateList.valueOf(Color.TRANSPARENT)
+                            } else {
+                                context.getColorCompat(R.color.sel_cover_bg)
+                            }
                         shapeAppearanceModel = squareishShapeAppearance
                     }
             }
@@ -517,9 +528,14 @@ constructor(context: Context, attrs: AttributeSet? = null, @AttrRes defStyleAttr
                 )
                 .target(image)
 
+        val bounds = RectF(0f, 0f, size.width.toFloat(), size.height.toFloat())
+        val cornerRadius = shapeAppearanceModel.topLeftCornerSize.getCornerSize(bounds)
+        val cornersTransformation = RoundedRectTransformation(cornerRadius)
         val circular = shapeAppearanceModel.topLeftCornerSize is RelativeCornerSize
         if (circular || imageSettings.forceSquareCovers) {
-            request.transformations(SquareCropTransformation.INSTANCE)
+            request.transformations(SquareCropTransformation.INSTANCE, cornersTransformation)
+        } else {
+            request.transformations(cornersTransformation)
         }
 
         // Dispose of any previous image request and load a new image.

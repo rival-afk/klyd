@@ -18,11 +18,8 @@
  
 package org.rivalafk.klyd.playback
 
-import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.os.Build
 import android.os.Bundle
@@ -310,9 +307,8 @@ class PlaybackPanelFragment :
         if (isShuffled) R.drawable.ic_shuffle_on_24 else R.drawable.ic_shuffle_off_24
 
     /**
-     * A single 0.5s state morph: the icon crossfades while the button tint/outline interpolate
-     * between their checked and unchecked colours. The checked flag is applied at the midpoint,
-     * when the icon is invisible, so the shape change is never seen as a jump.
+     * Fade the icon out and in over 0.5s. The checked state is switched while the icon is hidden,
+     * so only the icon changes visibly; no tint/stroke churn means no blink or jitter.
      */
     private fun animateStateChange(
         button: MaterialButton,
@@ -325,21 +321,7 @@ class PlaybackPanelFragment :
             if (iconRes != null) button.setIconResource(iconRes)
             return
         }
-
-        val originalTint = button.backgroundTintList
-        val originalStroke = button.strokeColor
-        val targetState =
-            button.drawableState +
-                if (checked) intArrayOf(android.R.attr.state_checked)
-                else intArrayOf(-android.R.attr.state_checked)
-
-        val tintFrom = colorForState(originalTint, button.drawableState, Color.TRANSPARENT)
-        val tintTo = colorForState(originalTint, targetState, tintFrom)
-        val strokeFrom = colorForState(originalStroke, button.drawableState, Color.TRANSPARENT)
-        val strokeTo = colorForState(originalStroke, targetState, strokeFrom)
-        val evaluator = ArgbEvaluator()
         var swapped = false
-
         ValueAnimator.ofFloat(0f, 1f)
             .apply {
                 duration = STATE_MORPH_MS
@@ -352,30 +334,13 @@ class PlaybackPanelFragment :
                         } else {
                             (progress - ICON_SWAP_POINT) / (1f - ICON_SWAP_POINT)
                         }
-                    oldIcon.alpha = (fade * 255f).toInt().coerceIn(0, 255)
-
                     if (!swapped && progress >= ICON_SWAP_POINT) {
                         swapped = true
                         button.isChecked = checked
                         if (iconRes != null) button.setIconResource(iconRes)
-                        button.icon?.mutate()?.alpha = 0
                     }
-                    if (swapped) {
-                        button.icon?.mutate()?.alpha = (fade * 255f).toInt().coerceIn(0, 255)
-                    }
-
-                    if (originalTint != null && tintFrom != tintTo) {
-                        button.backgroundTintList =
-                            ColorStateList.valueOf(
-                                evaluator.evaluate(progress, tintFrom, tintTo) as Int,
-                            )
-                    }
-                    if (originalStroke != null && strokeFrom != strokeTo) {
-                        button.strokeColor =
-                            ColorStateList.valueOf(
-                                evaluator.evaluate(progress, strokeFrom, strokeTo) as Int,
-                            )
-                    }
+                    val icon = button.icon?.mutate()
+                    icon?.alpha = (fade * 255f).toInt().coerceIn(0, 255)
                 }
                 addListener(
                     object : android.animation.AnimatorListenerAdapter() {
@@ -385,20 +350,12 @@ class PlaybackPanelFragment :
                                 if (iconRes != null) button.setIconResource(iconRes)
                             }
                             button.icon?.mutate()?.alpha = 255
-                            if (originalTint != null) button.backgroundTintList = originalTint
-                            if (originalStroke != null) button.strokeColor = originalStroke
                         }
                     }
                 )
             }
             .start()
     }
-
-    private fun colorForState(
-        tint: ColorStateList?,
-        state: IntArray,
-        fallback: Int,
-    ): Int = tint?.getColorForState(state, fallback) ?: fallback
 
     private fun updatePager(queue: PagerQueue) {
         // Right now there's easily 140ms of frame skipping when going next/prev. This is primarily

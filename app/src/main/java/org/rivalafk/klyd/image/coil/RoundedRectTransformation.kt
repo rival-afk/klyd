@@ -123,7 +123,7 @@ class RoundedRectTransformation(
                 srcHeight = input.height,
                 dstWidth = size.width.pxOrElse { Int.MIN_VALUE },
                 dstHeight = size.height.pxOrElse { Int.MIN_VALUE },
-                scale = Scale.FIT,
+                scale = Scale.FILL,
             )
         val outputWidth = (multiplier * input.width).roundToInt()
         val outputHeight = (multiplier * input.height).roundToInt()
