@@ -19,7 +19,10 @@
 package org.rivalafk.klyd.stats
 
 import android.os.Bundle
+import android.graphics.Color
 import android.view.LayoutInflater
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
@@ -29,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentListeningStatsBinding
 import org.rivalafk.klyd.music.ListeningStats
@@ -90,9 +94,50 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
         val binding = requireBinding()
         val entries = ListeningStats.snapshot()
         val totalMs = entries.sumOf { it.listenedMs }
+        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val yearMs = entries.filter { it.year == year }.sumOf { it.listenedMs }
 
         binding.statsTotal.text =
             getString(R.string.fmt_stats_total, ListeningStats.formatDuration(totalMs))
+        binding.statsYearMinutes.text = getString(
+            R.string.fmt_year_minutes,
+            yearMs / 60_000L,
+            year,
+        )
+
+        binding.statsTopTracks.removeAllViews()
+        topRows(entries.groupBy { it.title }, R.drawable.ic_play_24)
+            .take(5)
+            .forEach { binding.statsTopTracks.addView(row(it)) }
+
+        binding.statsTopPlaylists.removeAllViews()
+        entries
+            .filter { it.playlist.isNotEmpty() }
+            .groupBy { it.playlist }
+            .map { (name, values) ->
+                val ms = values.sumOf { it.listenedMs }
+                val duration = values.distinctBy { it.uid }.sumOf { it.durationMs }
+                getString(
+                    R.string.fmt_stat_plays,
+                    name,
+                    if (duration > 0L) ms / duration else 0L,
+                    ListeningStats.formatDuration(ms),
+                )
+            }
+            .sortedByDescending { it }
+            .take(5)
+            .forEach { binding.statsTopPlaylists.addView(row(it, R.drawable.ic_playlist_24)) }
+
+        binding.statsTopArtists.removeAllViews()
+        entries
+            .groupBy { it.artists.ifEmpty { getString(R.string.lbl_unknown_artist) } }
+            .map { (artist, values) ->
+                val ms = values.sumOf { it.listenedMs }
+                getString(R.string.fmt_stat_row, artist, ListeningStats.formatDuration(ms))
+            }
+            .sortedByDescending { it }
+            .take(5)
+            .forEach { binding.statsTopArtists.addView(row(it, R.drawable.ic_person_24)) }
 
         if (entries.isEmpty()) {
             binding.statsDetails.text = getString(R.string.msg_listening_stats_empty)
@@ -100,26 +145,10 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
         }
 
         val builder = StringBuilder()
-        appendSection(builder, R.string.lbl_stats_artists) {
-            entries
-                .groupBy { it.artists.ifEmpty { getString(R.string.lbl_unknown_artist) } }
-                .map { it.key to it.value.sumOf { entry -> entry.listenedMs } }
-                .sortedByDescending { it.second }
-                .take(15)
-        }
-        appendSection(builder, R.string.lbl_stats_tracks) {
-            entries
-                .groupBy { it.title }
-                .map { it.key to it.value.sumOf { entry -> entry.listenedMs } }
-                .sortedByDescending { it.second }
-                .take(15)
-        }
         appendSection(builder, R.string.lbl_stats_time_of_day) {
             entries
                 .groupBy { it.dayPart }
-                .map { (part, values) ->
-                    dayPartLabel(part) to values.sumOf { it.listenedMs }
-                }
+                .map { (part, values) -> dayPartLabel(part) to values.sumOf { it.listenedMs } }
                 .sortedByDescending { it.second }
                 .map { (label, ms) ->
                     getString(R.string.fmt_stats_daypart, label, ListeningStats.formatDuration(ms)) to ms
@@ -131,24 +160,52 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
                 .map { it.key.toString() to it.value.sumOf { entry -> entry.listenedMs } }
                 .sortedByDescending { it.first }
         }
-
         builder.append("\n").append(getString(R.string.lbl_stats_hours))
         entries
             .groupBy { it.hour }
             .map { it.key to it.value.sumOf { entry -> entry.listenedMs } }
             .sortedByDescending { it.first }
             .forEach { (hour, ms) ->
-                builder.append("\n")
-                    .append(
-                        getString(
-                            R.string.fmt_stats_hour,
-                            hour,
-                            ListeningStats.formatDuration(ms),
-                        ),
-                    )
+                builder.append("\n").append(
+                    getString(R.string.fmt_stats_hour, hour, ListeningStats.formatDuration(ms)),
+                )
             }
-
         binding.statsDetails.text = builder.toString().trim()
+    }
+
+    private fun topRows(
+        groups: Map<String, List<ListeningStats.Entry>>,
+        icon: Int,
+    ): List<String> =
+        groups
+            .map { (label, values) ->
+                val ms = values.sumOf { it.listenedMs }
+                getString(
+                    R.string.fmt_stat_plays,
+                    label,
+                    values.sumOf { it.estimatedPlays() },
+                    ListeningStats.formatDuration(ms),
+                )
+            }
+            .sortedByDescending { it }
+
+    private fun row(text: String, icon: Int = R.drawable.ic_stats_24): TextView {
+        val density = resources.displayMetrics.density
+        return TextView(requireContext()).apply {
+            this.text = text
+            setTextColor(themeColor(android.R.attr.textColorPrimary))
+            textSize = 14f
+            setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0)
+            compoundDrawablePadding = (10 * density).toInt()
+            setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+        }
+    }
+
+    private fun themeColor(attr: Int): Int {
+        val array = requireContext().theme.obtainStyledAttributes(intArrayOf(attr))
+        val color = array.getColor(0, Color.WHITE)
+        array.recycle()
+        return color
     }
 
     private fun appendSection(
