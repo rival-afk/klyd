@@ -86,6 +86,9 @@ class PlaybackPanelFragment :
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
     private var repeatIconRes: Int? = null
     private var shuffleIconRes: Int? = null
+    private var repeatState: Boolean? = null
+    private var shuffleState: Boolean? = null
+    private var playingState: Boolean? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -95,6 +98,11 @@ class PlaybackPanelFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onBindingCreated(binding, savedInstanceState)
+
+        // Remember the current state so the first update does not animate from nothing.
+        repeatState = binding.playbackRepeat.isChecked
+        shuffleState = binding.playbackShuffle.isChecked
+        playingState = binding.playbackPlayPause.isChecked
 
         // --- UI SETUP ---
         binding.root.setOnApplyWindowInsetsListener { view, insets ->
