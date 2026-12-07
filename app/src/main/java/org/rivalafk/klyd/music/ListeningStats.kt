@@ -42,6 +42,7 @@ object ListeningStats {
     private const val PREFS_NAME = "klyd_listening_stats"
     private const val KEEP_YEARS = 5
     private const val META_PREFIX = "meta|"
+    private const val PLAY_PREFIX = "plays|"
     private const val SEP = '\u0001'
     private const val FLUSH_DELAY_MS = 3000L
 
@@ -58,8 +59,13 @@ object ListeningStats {
         val title: String,
         val artists: String,
         val playlist: String,
+        val durationMs: Long,
         val listenedMs: Long,
+        val plays: Long,
     ) {
+        fun estimatedPlays(): Long =
+            if (durationMs > 0L) listenedMs / durationMs else plays
+
         val dayPart: DayPart
             get() =
                 when (hour) {
@@ -90,6 +96,7 @@ object ListeningStats {
         title: String,
         artists: String,
         playlist: String?,
+        durationMs: Long,
         deltaMs: Long,
     ) {
         if (deltaMs <= 0L || deltaMs > 10_000L) return
@@ -100,7 +107,7 @@ object ListeningStats {
         val shared = prefs ?: return
         if (!shared.contains(META_PREFIX + key)) {
             val meta =
-                listOf(title, artists, playlist.orEmpty())
+                listOf(title, artists, playlist.orEmpty(), durationMs.toString())
                     .joinToString(SEP.toString()) { value ->
                         value.replace(SEP, ' ').replace('\n', ' ').replace('\r', ' ')
                     }
@@ -109,6 +116,13 @@ object ListeningStats {
 
         handler.removeCallbacks(flushRunnable)
         handler.postDelayed(flushRunnable, FLUSH_DELAY_MS)
+    }
+
+    /** Counts one play of [uid] in the current year. */
+    fun markPlay(uid: Music.UID) {
+        val key = PLAY_PREFIX + Calendar.getInstance().get(Calendar.YEAR) + "|" + uid
+        val shared = prefs ?: return
+        shared.edit { putLong(key, (shared.getLong(key, 0L)) + 1L).apply() }
     }
 
     fun flush() {
@@ -140,7 +154,7 @@ object ListeningStats {
                 if (existing != null) {
                     existing.copy(listenedMs = existing.listenedMs + value)
                 } else {
-                    parseMeta(key, meta, value)
+                    parseMeta(key, shared, value)
                 }
         }
         return result.values.sortedWith(
@@ -157,7 +171,7 @@ object ListeningStats {
     fun export(context: Context, name: String = "klyd-listening-stats.csv"): String? {
         flush()
         val header =
-            "year;hour;day_part;track;artist;playlist;listened_ms;listened_time"
+            "year;hour;day_part;track;artist;playlist;duration_ms;plays;estimated_plays;listened_ms;listened_time"
         val rows =
             entries().map { entry ->
                 listOf(
@@ -167,6 +181,9 @@ object ListeningStats {
                     entry.title,
                     entry.artists,
                     entry.playlist,
+                    entry.durationMs.toString(),
+                    entry.plays.toString(),
+                    entry.estimatedPlays().toString(),
                     entry.listenedMs.toString(),
                     formatDuration(entry.listenedMs),
                 ).joinToString(";") { field -> "\"${field.replace("\"", "\"\"")}\"" }
@@ -206,15 +223,17 @@ object ListeningStats {
     private fun parseEntry(shared: SharedPreferences, key: String, value: Long): Entry? {
         val parts = key.split('|')
         if (parts.size != 3) return null
-        return parseMeta(key, shared.getString(META_PREFIX + key, ""), value)
+        return parseMeta(key, shared, value)
     }
 
-    private fun parseMeta(key: String, meta: String?, value: Long): Entry {
+    private fun parseMeta(key: String, shared: SharedPreferences?, value: Long): Entry {
         val parts = key.split('|')
         val year = parts.getOrNull(0)?.toIntOrNull() ?: 0
         val uid = parts.getOrNull(1).orEmpty()
         val hour = parts.getOrNull(2)?.toIntOrNull() ?: 0
-        val fields = (meta ?: "").split(SEP, limit = 3)
+        val fields = (shared?.getString(META_PREFIX + key, "") ?: "").split(SEP, limit = 4)
+        val duration = fields.getOrNull(3)?.toLongOrNull() ?: 0L
+        val playsKey = PLAY_PREFIX + year + "|" + uid
         return Entry(
             year = year,
             hour = hour,
@@ -222,7 +241,9 @@ object ListeningStats {
             title = fields.getOrNull(0).takeUnless { it.isNullOrEmpty() } ?: uid,
             artists = fields.getOrNull(1).orEmpty(),
             playlist = fields.getOrNull(2).orEmpty(),
+            durationMs = duration,
             listenedMs = value,
+            plays = shared?.getLong(playsKey, 0L) ?: 0L,
         )
     }
 
