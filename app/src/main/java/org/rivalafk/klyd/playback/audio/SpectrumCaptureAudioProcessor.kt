@@ -63,6 +63,22 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
         val limit = inputBuffer.limit()
         val out = replaceOutputBuffer(limit - pos)
 
+        // Nothing consumes the spectrum (EQ screen closed): pure byte copy, no FFT/allocations.
+        if (!LiveSpectrum.active) {
+            if (windowIndex != 0) {
+                window.fill(0f)
+                windowIndex = 0
+                bars.fill(0f)
+            }
+            val source = inputBuffer.duplicate()
+            source.position(pos)
+            source.limit(limit)
+            out.put(source)
+            inputBuffer.position(limit)
+            out.flip()
+            return
+        }
+
         for (i in pos until limit step 2) {
             val low = inputBuffer.get(i).toInt() and 0xFF
             val high = inputBuffer.get(i + 1).toInt().shl(8)

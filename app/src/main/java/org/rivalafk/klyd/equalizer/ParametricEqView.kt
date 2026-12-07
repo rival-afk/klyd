@@ -78,6 +78,10 @@ constructor(
         }
 
     private val displayedSpectrum = FloatArray(LiveSpectrum.BAND_COUNT)
+    private val spectrumPath = Path()
+    private val hillPath = Path()
+    private val curvePath = Path()
+    private var lastFrameNanos = 0L
     private var responseDb: FloatArray = FloatArray(LiveSpectrum.BAND_COUNT)
 
     /** Current band gains in dB, used to place the dots. */
@@ -91,22 +95,31 @@ constructor(
     private val frameCallback =
         object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
-                val target = LiveSpectrum.read()
-                for (i in displayedSpectrum.indices) {
-                    displayedSpectrum[i] += (target[i] - displayedSpectrum[i]) * 0.22f
+                // 30 fps is enough for spectrum hills and halves the redraw cost of the EQ screen.
+                if (frameTimeNanos - lastFrameNanos >= 32_000_000L) {
+                    lastFrameNanos = frameTimeNanos
+                    val target = LiveSpectrum.read()
+                    var maxDelta = 0f
+                    for (i in displayedSpectrum.indices) {
+                        val delta = (target[i] - displayedSpectrum[i]) * 0.28f
+                        displayedSpectrum[i] += delta
+                        maxDelta = maxOf(maxDelta, abs(delta))
+                    }
+                    if (maxDelta > 0.001f || draggingBand >= 0) invalidate()
                 }
-                invalidate()
                 Choreographer.getInstance().postFrameCallback(this)
             }
         }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        LiveSpectrum.setActive(true)
         Choreographer.getInstance().postFrameCallback(frameCallback)
     }
 
     override fun onDetachedFromWindow() {
         Choreographer.getInstance().removeFrameCallback(frameCallback)
+        LiveSpectrum.setActive(false)
         super.onDetachedFromWindow()
     }
 
@@ -134,7 +147,7 @@ constructor(
         canvas.drawLine(0f, top + plotHeight / 2f, w, top + plotHeight / 2f, gridPaint)
 
         // Spectrum hills.
-        val spectrumPath = Path()
+        spectrumPath.rewind()
         val step = w / (LiveSpectrum.BAND_COUNT - 1)
         spectrumPath.moveTo(0f, bottom)
         for (i in displayedSpectrum.indices) {
@@ -145,23 +158,23 @@ constructor(
         spectrumPath.lineTo(w, bottom)
         spectrumPath.close()
         canvas.drawPath(spectrumPath, spectrumFill)
-        val hillLine = Path()
-        hillLine.moveTo(0f, bottom - displayedSpectrum[0] * plotHeight * 0.85f)
+        hillPath.rewind()
+        hillPath.moveTo(0f, bottom - displayedSpectrum[0] * plotHeight * 0.85f)
         for (i in 1 until displayedSpectrum.size) {
-            hillLine.lineTo(i * step, bottom - displayedSpectrum[i] * plotHeight * 0.85f)
+            hillPath.lineTo(i * step, bottom - displayedSpectrum[i] * plotHeight * 0.85f)
         }
         canvas.drawPath(hillLine, spectrumStroke)
 
         // EQ magnitude curve with band dots.
-        val curve = Path()
+        curvePath.rewind()
         for (i in responseDb.indices) {
             val frequency =
                 MIN_HZ * (MAX_HZ / MIN_HZ).pow(i.toFloat() / (responseDb.size - 1))
             val x = xFor(frequency, w)
             val y = yForDb(responseDb[i], top, plotHeight)
-            if (i == 0) curve.moveTo(x, y) else curve.lineTo(x, y)
+            if (i == 0) curvePath.moveTo(x, y) else curvePath.lineTo(x, y)
         }
-        canvas.drawPath(curve, curvePaint)
+        canvas.drawPath(curvePath, curvePaint)
 
         EqualizerFrequencies.forEachIndexed { index, frequency ->
             val x = xFor(frequency, w)

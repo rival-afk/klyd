@@ -37,6 +37,7 @@ import org.rivalafk.klyd.databinding.ActivityMainBinding
 import org.rivalafk.klyd.playback.PlaybackViewModel
 import org.rivalafk.klyd.playback.state.DeferredPlayback
 import org.rivalafk.klyd.ui.UISettings
+import org.rivalafk.klyd.util.CrashReporter
 import org.rivalafk.klyd.util.isNight
 import org.rivalafk.klyd.util.systemBarInsetsCompat
 import timber.log.Timber as L
@@ -105,6 +106,11 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         startIntentAction(intent)
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) CrashReporter.markCleanExit()
+        super.onDestroy()
     }
 
     private fun setupTheme() {

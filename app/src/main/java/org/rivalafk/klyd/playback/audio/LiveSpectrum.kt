@@ -26,11 +26,41 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Latest 64 log-spaced spectrum bands, in 0..1 normalized dB. Read from the UI thread. */
+/**
+ * Latest 64 log-spaced spectrum bands, in 0..1 normalized magnitude. Read from the UI thread.
+ *
+ * Analysis is opt-in: nothing is computed while the equalizer graph is not on screen, which keeps
+ * the audio thread and the battery quiet during normal playback.
+ */
 object LiveSpectrum {
     const val BAND_COUNT = 64
 
+    private const val WINDOW_SIZE = 1024
+    private const val MIN_HZ = 40f
+    private const val MAX_HZ = 16000f
+
     @Volatile private var current: FloatArray = FloatArray(BAND_COUNT)
+
+    /** True only while a spectrum consumer (the EQ graph) is attached. */
+    @Volatile var active: Boolean = false
+        private set
+
+    /** Notified when [active] changes, used to enable/disable the Visualizer. */
+    @Volatile var onActiveChanged: ((Boolean) -> Unit)? = null
+
+    private val waveformRe = FloatArray(WINDOW_SIZE)
+    private val waveformIm = FloatArray(WINDOW_SIZE)
+    private val hann =
+        FloatArray(WINDOW_SIZE) { i ->
+            (0.5 - 0.5 * cos(2.0 * PI * i / (WINDOW_SIZE - 1))).toFloat()
+        }
+
+    fun setActive(enabled: Boolean) {
+        if (active == enabled) return
+        active = enabled
+        if (!enabled) current.fill(0f)
+        onActiveChanged?.invoke(enabled)
+    }
 
     fun update(values: FloatArray) {
         current = values.copyOf()
@@ -38,25 +68,45 @@ object LiveSpectrum {
 
     fun read(): FloatArray = current
 
-    /** Fallback source when the audio processor is bypassed: 8-bit Visualizer waveform data. */
-    fun updateFromWaveform(waveform: ByteArray) {
-        val n = 1024
-        if (waveform.size < n) return
-        val re = FloatArray(n)
-        val im = FloatArray(n)
-        for (i in 0 until n) {
-            val sample = (waveform[i].toInt() and 0xFF) - 128
-            re[i] = sample.toFloat() / 128f * (0.5f - 0.5f * cos(2.0 * PI * i / (n - 1))).toFloat()
-        }
-        fft(re, im)
+    /**
+     * Primary fallback source: Visualizer FFT magnitudes, which need no extra FFT on our side.
+     * [fft] is the raw byte array from Visualizer.OnDataCaptureListener.
+     */
+    fun updateFromVisualizerFft(fft: ByteArray, samplingRate: Int) {
+        if (!active || fft.size < 4 || samplingRate <= 0) return
+        val bins = fft.size / 2
+        val binHz = samplingRate.toFloat() / fft.size
         for (band in 0 until BAND_COUNT) {
             val frequency = MIN_HZ * (MAX_HZ / MIN_HZ).pow(band.toFloat() / (BAND_COUNT - 1))
-            val bin = (frequency / (48000f / n)).toInt().coerceIn(1, n / 2 - 1)
+            val bin = (frequency / binHz).toInt().coerceIn(1, bins - 1)
             var magnitude = 0f
-            for (b in (bin - 1).coerceAtLeast(1)..(bin + 1).coerceAtMost(n / 2 - 1)) {
-                magnitude = max(magnitude, sqrt(re[b] * re[b] + im[b] * im[b]))
+            for (b in (bin - 2).coerceAtLeast(1)..(bin + 2).coerceAtMost(bins - 1)) {
+                val real = fft[b * 2].toInt() and 0xFF
+                val imaginary = fft[b * 2 + 1].toInt() and 0xFF
+                magnitude = max(magnitude, maxOf(real, imaginary).toFloat())
             }
-            val db = 20f * log10(magnitude / n + 1e-7f)
+            current[band] = max(current[band] * 0.8f, (magnitude / 160f).coerceIn(0f, 1f))
+        }
+    }
+
+    /** Secondary source: 8-bit Visualizer waveform data, analysed with our own FFT. */
+    fun updateFromWaveform(waveform: ByteArray) {
+        if (!active || waveform.size < WINDOW_SIZE) return
+        for (i in 0 until WINDOW_SIZE) {
+            val sample = (waveform[i].toInt() and 0xFF) - 128
+            waveformRe[i] = sample.toFloat() / 128f * hann[i]
+            waveformIm[i] = 0f
+        }
+        fft(waveformRe, waveformIm)
+        val binHz = 48000f / WINDOW_SIZE
+        for (band in 0 until BAND_COUNT) {
+            val frequency = MIN_HZ * (MAX_HZ / MIN_HZ).pow(band.toFloat() / (BAND_COUNT - 1))
+            val bin = (frequency / binHz).toInt().coerceIn(1, WINDOW_SIZE / 2 - 1)
+            var magnitude = 0f
+            for (b in (bin - 1).coerceAtLeast(1)..(bin + 1).coerceAtMost(WINDOW_SIZE / 2 - 1)) {
+                magnitude = max(magnitude, sqrt(waveformRe[b] * waveformRe[b] + waveformIm[b] * waveformIm[b]))
+            }
+            val db = 20f * log10(magnitude / WINDOW_SIZE + 1e-7f)
             current[band] = max(current[band] * 0.85f, ((db + 80f) / 80f).coerceIn(0f, 1f))
         }
     }
@@ -108,7 +158,4 @@ object LiveSpectrum {
             length = length shl 1
         }
     }
-
-    private const val MIN_HZ = 40f
-    private const val MAX_HZ = 16000f
 }
