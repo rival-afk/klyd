@@ -282,5 +282,6 @@ class TimeStretchAudioProcessor : BaseAudioProcessor() {
 
     private companion object {
         private const val CLOSE_THRESHOLD = 0.0001f
+        private const val SWITCH_DELAY_MS = 150L
     }
 }
