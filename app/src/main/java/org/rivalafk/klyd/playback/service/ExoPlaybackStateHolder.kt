@@ -641,6 +641,9 @@ class ExoPlaybackStateHolder(
         }
         val now = SystemClock.elapsedRealtime()
         val uid = song.uid.toString()
+        if (statsSongUid != uid) {
+            ListeningStats.markPlay(song.uid)
+        }
         if (statsSongUid == uid && statsLastRealtimeMs > 0L) {
             val delta = now - statsLastRealtimeMs
             if (delta in 1L..10_000L) {
@@ -649,6 +652,7 @@ class ExoPlaybackStateHolder(
                     song.name.resolve(context),
                     song.artists.resolveNames(context),
                     parent?.name?.resolve(context),
+                    song.durationMs,
                     delta,
                 )
             }
