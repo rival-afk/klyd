@@ -36,6 +36,20 @@
             android:paddingEnd="@dimen/spacing_medium"
             android:paddingBottom="@dimen/spacing_large">
 
+            <org.rivalafk.klyd.equalizer.ParametricEqView
+                android:id="@+id/eq_graph"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:background="?attr/colorSurfaceContainerLowest" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_tiny"
+                android:text="@string/lbl_eq_graph_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:gravity="center" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
