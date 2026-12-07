@@ -157,6 +157,13 @@ class MainFragment :
             context.getString(R.string.lbl_queue),
         )
 
+        // MIUI turns the drag handle's content description into a "move marker" tooltip on long
+        // press. The whole header is already labelled as the queue, so suppress the extra tip.
+        binding.queueHandle.contentDescription = null
+        binding.queueHandleWrapper.contentDescription = null
+        TooltipCompat.setTooltipText(binding.queueHandle, null)
+        TooltipCompat.setTooltipText(binding.queueHandleWrapper, null)
+
         if (queueSheetBehavior != null) {
             // In portrait mode, set up click listeners on the stacked sheets.
             L.d("Configuring stacked bottom sheets")

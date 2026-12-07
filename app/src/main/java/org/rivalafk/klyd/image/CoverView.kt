@@ -57,7 +57,6 @@ import javax.inject.Inject
 import kotlin.math.min
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.image.coil.GalleryCoverCollection
-import org.rivalafk.klyd.image.coil.RoundedRectTransformation
 import org.rivalafk.klyd.image.coil.SmatteringCoverComposition
 import org.rivalafk.klyd.image.coil.SquareCropTransformation
 import org.rivalafk.klyd.image.coil.StackCoverComposition
@@ -202,9 +201,11 @@ constructor(context: Context, attrs: AttributeSet? = null, @AttrRes defStyleAttr
             if (child == selectionBadge) {
                 continue
             }
-            // configure child views to share the same exact background in all cases
+            // Configure every child (including the artwork) to share the same outline. Clipping
+            // the ImageView to its MaterialShapeDrawable background keeps the corner radius in
+            // sync with the actual view bounds instead of the bitmap Coil happened to decode.
             child.apply {
-                clipToOutline = this != image
+                clipToOutline = true
                 background =
                     MaterialShapeDrawable().apply {
                         fillColor = context.getColorCompat(R.color.sel_cover_bg)
@@ -516,14 +517,9 @@ constructor(context: Context, attrs: AttributeSet? = null, @AttrRes defStyleAttr
                 )
                 .target(image)
 
-        val bounds = RectF(0f, 0f, size.width.toFloat(), size.height.toFloat())
-        val cornerRadius = shapeAppearanceModel.topLeftCornerSize.getCornerSize(bounds)
-        val cornersTransformation = RoundedRectTransformation(cornerRadius)
         val circular = shapeAppearanceModel.topLeftCornerSize is RelativeCornerSize
         if (circular || imageSettings.forceSquareCovers) {
-            request.transformations(SquareCropTransformation.INSTANCE, cornersTransformation)
-        } else {
-            request.transformations(cornersTransformation)
+            request.transformations(SquareCropTransformation.INSTANCE)
         }
 
         // Dispose of any previous image request and load a new image.
