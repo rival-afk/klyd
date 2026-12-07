@@ -18,9 +18,12 @@
  
 package org.rivalafk.klyd.playback
 
+import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -268,61 +271,72 @@ class PlaybackPanelFragment :
     }
 
     private fun updateRepeat(repeatMode: RepeatMode) {
-        val repeatButton = requireBinding().playbackRepeat
-        repeatButton.isChecked = repeatMode != RepeatMode.NONE
         val iconRes = repeatMode.icon
-        if (repeatIconRes != iconRes) {
-            repeatIconRes = iconRes
-            animateIconChange(repeatButton, iconRes)
+        if (repeatIconRes == iconRes && repeatState == (repeatMode != RepeatMode.NONE)) {
+            return
         }
+        repeatIconRes = iconRes
+        repeatState = repeatMode != RepeatMode.NONE
+        animateStateChange(requireBinding().playbackRepeat, repeatState, iconRes)
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
-        requireBinding().playbackPlayPause.isChecked = isPlaying
+        if (playingState == isPlaying) {
+            return
+        }
+        playingState = isPlaying
+        animateStateChange(requireBinding().playbackPlayPause, isPlaying)
         requireBinding().playbackSeekBar?.setWaveEnabled(isPlaying)
     }
 
     private fun updateShuffled(isShuffled: Boolean) {
-        val shuffleButton = requireBinding().playbackShuffle
-        shuffleButton.isChecked = isShuffled
-        val iconRes =
-            if (isShuffled) {
-                R.drawable.ic_shuffle_on_24
-            } else {
-                R.drawable.ic_shuffle_off_24
-            }
-        if (shuffleIconRes != iconRes) {
-            shuffleIconRes = iconRes
-            animateIconChange(shuffleButton, iconRes)
-        }
-    }
-
-    /**
-     * Fade the current icon out, swap it and fade the new icon in. Only the icon alpha changes,
-     * so the button never changes size or breaks its outline.
-     */
-    private fun animateIconChange(button: MaterialButton, @DrawableRes iconRes: Int) {
-        val oldIcon = button.icon?.mutate()
-        if (oldIcon == null) {
-            button.setIconResource(iconRes)
+        if (shuffleState == isShuffled && shuffleIconRes == shuffledIcon(isShuffled)) {
             return
         }
-        ValueAnimator.ofInt(255, 0)
-            .setDuration(ICON_SWAP_IN_MS)
+        shuffleState = isShuffled
+        shuffleIconRes = shuffledIcon(isShuffled)
+        animateStateChange(requireBinding().playbackShuffle, isShuffled, shuffleIconRes)
+    }
+
+    private fun shuffledIcon(isShuffled: Boolean) =
+        if (isShuffled) R.drawable.ic_shuffle_on_24 else R.drawable.ic_shuffle_off_24
+
+    /**
+     * Crossfade the icon over 0.5s. The checked state (and thus the button outline) is switched
+     * while the icon is invisible, so the shape change is never perceived as a jump.
+     */
+    private fun animateStateChange(
+        button: MaterialButton,
+        checked: Boolean,
+        @DrawableRes iconRes: Int? = null,
+    ) {
+        val oldIcon = button.icon?.mutate()
+        if (oldIcon == null) {
+            button.isChecked = checked
+            if (iconRes != null) {
+                button.setIconResource(iconRes)
+            }
+            return
+        }
+        ValueAnimator.ofInt(oldIcon.alpha, 0)
+            .setDuration(ICON_FADE_OUT_MS)
+            .setInterpolator(AccelerateInterpolator(1.2f))
             .apply {
                 addUpdateListener { oldIcon.alpha = it.animatedValue as Int }
                 addListener(
                     object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: android.animation.Animator) {
-                            button.setIconResource(iconRes)
+                        override fun onAnimationEnd(animation: Animator) {
+                            button.isChecked = checked
+                            if (iconRes != null) {
+                                button.setIconResource(iconRes)
+                            }
                             val newIcon = button.icon?.mutate() ?: return
                             newIcon.alpha = 0
                             ValueAnimator.ofInt(0, 255)
-                                .setDuration(ICON_SWAP_OUT_MS)
+                                .setDuration(ICON_FADE_IN_MS)
+                                .setInterpolator(DecelerateInterpolator(1.5f))
                                 .apply {
-                                    addUpdateListener {
-                                        newIcon.alpha = it.animatedValue as Int
-                                    }
+                                    addUpdateListener { newIcon.alpha = it.animatedValue as Int }
                                     start()
                                 }
                         }
@@ -433,7 +447,7 @@ class PlaybackPanelFragment :
     }
 
     private companion object {
-        const val ICON_SWAP_IN_MS = 240L
-        const val ICON_SWAP_OUT_MS = 360L
+        const val ICON_FADE_OUT_MS = 220L
+        const val ICON_FADE_IN_MS = 280L
     }
 }

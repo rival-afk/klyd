@@ -89,6 +89,12 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
             playbackSettings.equalizerBass = 0f
             playbackSettings.equalizerTreble = 0f
         }
+        binding.eqTempoReset.setOnClickListener {
+            binding.eqTempoSlider.value = 100f
+            binding.eqPitchSlider.value = 0f
+            playbackSettings.tempoPercent = 100
+            playbackSettings.pitchSemitones = 0f
+        }
 
         val gains = playbackSettings.equalizerBands
         for (index in 0 until BAND_COUNT) {

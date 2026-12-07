@@ -498,12 +498,28 @@
                 android:background="?attr/colorOutlineVariant" />
 
             <!-- Tempo and pitch -->
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="@dimen/spacing_medium"
-                android:text="@string/set_eq_playback"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="@dimen/spacing_medium">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/set_eq_playback"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <ImageButton
+                    android:id="@+id/eq_tempo_reset"
+                    android:layout_width="@dimen/size_touchable_small"
+                    android:layout_height="@dimen/size_touchable_small"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lbl_reset"
+                    android:src="@drawable/ic_reset_24" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
