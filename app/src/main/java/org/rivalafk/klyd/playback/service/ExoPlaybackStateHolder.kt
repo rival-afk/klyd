@@ -649,7 +649,7 @@ class ExoPlaybackStateHolder(
                     captureSize = Visualizer.getCaptureSizeRange()[1]
                     setDataCaptureListener(
                         object : Visualizer.OnDataCaptureListener {
-                            override fun onWaveformDataCapture(
+                            override fun onWaveFormDataCapture(
                                 visualizer: Visualizer,
                                 waveform: ByteArray,
                                 samplingRate: Int,
