@@ -17,6 +17,9 @@
             android:id="@+id/about"
             app:destination="@id/about_fragment" />
         <action
+            android:id="@+id/listening_stats"
+            app:destination="@id/listening_stats_fragment" />
+        <action
             android:id="@+id/open_equalizer"
             app:destination="@id/equalizer_fragment" />
     </fragment>
@@ -108,6 +111,11 @@
         android:label="separators_dialog"
         tools:layout="@layout/dialog_separators" />
 
+    <fragment
+        android:id="@+id/listening_stats_fragment"
+        android:name="org.rivalafk.klyd.stats.ListeningStatsFragment"
+        android:label="listening_stats_fragment"
+        tools:layout="@layout/fragment_listening_stats" />
     <fragment
         android:id="@+id/about_fragment"
         android:name="org.rivalafk.klyd.settings.AboutFragment"

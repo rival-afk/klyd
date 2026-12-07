@@ -27,18 +27,15 @@ import androidx.core.net.toUri
 import androidx.core.view.updatePadding
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.transition.MaterialFadeThrough
 import dagger.hilt.android.AndroidEntryPoint
 import org.rivalafk.klyd.BuildConfig
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentAboutBinding
-import org.rivalafk.klyd.music.ListeningStats
 import org.rivalafk.klyd.music.MusicViewModel
 import org.rivalafk.klyd.playback.formatDurationMs
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.klyd.util.collectImmediately
-import android.widget.Toast
 import org.rivalafk.klyd.util.openInBrowser
 import org.rivalafk.klyd.util.startIntent
 import org.rivalafk.klyd.util.systemBarInsetsCompat
@@ -74,7 +71,6 @@ class AboutFragment : ViewBindingFragment<FragmentAboutBinding>() {
         binding.aboutWiki.setOnClickListener { requireContext().openInBrowser(LINK_WIKI) }
         binding.aboutLicenses.setOnClickListener { requireContext().openInBrowser(LINK_LICENSES) }
         binding.aboutProfile.setOnClickListener { requireContext().openInBrowser(LINK_PROFILE) }
-        binding.aboutListeningStats.setOnClickListener { showListeningStats() }
         binding.aboutFeedbackGithub.setOnClickListener {
             requireContext().openInBrowser(LINK_NEW_ISSUE)
         }
@@ -111,38 +107,6 @@ class AboutFragment : ViewBindingFragment<FragmentAboutBinding>() {
     }
 
 
-    private fun showListeningStats() {
-        val entries = ListeningStats.entries()
-        val message =
-            if (entries.isEmpty()) {
-                getString(R.string.msg_listening_stats_empty)
-            } else {
-                getString(
-                    R.string.fmt_listening_stats,
-                    entries.map { it.uid }.distinct().size,
-                    entries.map { it.artists }.distinct().size,
-                    entries.map { it.playlist }.filter { it.isNotEmpty() }.distinct().size,
-                    entries.sumOf { it.listenedMs }.formatDurationMs(false),
-                    entries.map { it.year }.distinct().size,
-                )
-            }
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.lbl_listening_stats)
-            .setMessage(message)
-            .setPositiveButton(R.string.lbl_export_csv) { _, _ ->
-                val name = ListeningStats.export(requireContext())
-                val toast =
-                    if (name != null) {
-                        getString(R.string.fmt_stats_exported, name)
-                    } else {
-                        getString(R.string.msg_stats_export_failed)
-                    }
-                Toast.makeText(requireContext(), toast, Toast.LENGTH_LONG).show()
-            }
-            .setNegativeButton(R.string.lbl_cancel, null)
-            .show()
-    }
     private fun Context.sendEmail(recipient: String) {
         val intent = Intent(Intent.ACTION_SENDTO).apply { data = "mailto:$recipient".toUri() }
         startIntent(intent)

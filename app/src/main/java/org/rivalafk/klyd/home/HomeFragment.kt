@@ -205,6 +205,11 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                 homeModel.showAbout()
                 true
             }
+            R.id.action_listening_stats -> {
+                L.d("Navigating to listening statistics")
+                homeModel.showListeningStats()
+                true
+            }
 
             // Handle sort menu
             R.id.action_sort -> {

@@ -274,10 +274,16 @@ constructor(
     fun showAbout() {
         showOuter.put(Outer.About)
     }
+
+    fun showListeningStats() {
+        showOuter.put(Outer.ListeningStats)
+    }
 }
 
 sealed interface Outer {
     data object Settings : Outer
 
     data object About : Outer
+
+    data object ListeningStats : Outer
 }
