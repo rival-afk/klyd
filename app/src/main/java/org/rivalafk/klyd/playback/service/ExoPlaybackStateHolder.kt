@@ -62,6 +62,7 @@ import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
+import org.rivalafk.klyd.playback.audio.SpectrumCaptureAudioProcessor
 import org.rivalafk.klyd.playback.audio.TimeStretchAudioProcessor
 import org.rivalafk.klyd.playback.equalizer.EqualizerAudioProcessor
 import org.rivalafk.klyd.playback.equalizer.EqualizerConfig
@@ -763,7 +764,11 @@ class ExoPlaybackStateHolder(
                 DefaultAudioSink.Builder(context)
                     .setAudioProcessorChain(
                         KlydAudioProcessorChain(
-                            arrayOf<AudioProcessor>(equalizerProcessor, replayGainProcessor),
+                            arrayOf<AudioProcessor>(
+                                SpectrumCaptureAudioProcessor(),
+                                equalizerProcessor,
+                                replayGainProcessor,
+                            ),
                             SilenceSkippingAudioProcessor(),
                             stretcher,
                         )
