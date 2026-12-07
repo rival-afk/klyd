@@ -42,6 +42,7 @@ import org.rivalafk.klyd.ui.ViewBindingFragment
 @AndroidEntryPoint
 class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding>() {
     private var ticker: Job? = null
+    private var lastContentSignature: String? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentListeningStatsBinding.inflate(inflater)
@@ -68,6 +69,7 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
                 .setMessage(R.string.msg_listening_stats_empty)
                 .setPositiveButton(R.string.lbl_clear) { _, _ ->
                     ListeningStats.clear()
+                    lastContentSignature = null
                     update()
                 }
                 .setNegativeButton(R.string.lbl_cancel, null)
@@ -104,6 +106,13 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
             yearMs / 60_000L,
             year,
         )
+
+        // Minute-level content rarely changes; avoid inflating/rebinding all rows every second.
+        val signature =
+            "${entries.size}|${entries.sumOf { it.listenedMs / 60_000L }}|" +
+                "${entries.sumOf { it.plays }}|${yearMs / 60_000L}"
+        if (signature == lastContentSignature) return
+        lastContentSignature = signature
 
         binding.statsTopTracks.removeAllViews()
         topRows(entries.groupBy { it.title })

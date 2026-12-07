@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import org.rivalafk.musikr.covers.Cover
 import org.rivalafk.musikr.covers.CoverCollection
 
 interface CoverComposition {
@@ -53,11 +54,13 @@ abstract class CoverCompositionFetcher(
     private val size: Size,
 ) : Fetcher {
     final override suspend fun fetch(): FetchResult? {
+        val squareSize =
+            min(size.width.pxOrElse { 512 }, size.height.pxOrElse { 512 }).coerceAtLeast(1)
+        // Decode at a size close to the target instead of materializing four full-res bitmaps.
         val bitmaps =
             data.covers.covers
                 .asFlow()
-                .mapNotNull { cover -> cover.open() }
-                .mapNotNull { stream -> BitmapFactory.decodeStream(stream).also { stream.close() } }
+                .mapNotNull { cover -> decodeCover(cover, squareSize) }
                 .take(4)
                 .toList()
         if (bitmaps.size < 4) {
@@ -68,9 +71,6 @@ abstract class CoverCompositionFetcher(
                 dataSource = DataSource.DISK,
             )
         }
-
-        val squareSize =
-            min(size.width.pxOrElse { 512 }, size.height.pxOrElse { 512 }).coerceAtLeast(1)
         val random = Random(data.seed)
         for (i in 0..10) {
             // cycle random a few times
@@ -85,6 +85,20 @@ abstract class CoverCompositionFetcher(
             isSampled = true,
             dataSource = DataSource.DISK,
         )
+    }
+
+    private suspend fun decodeCover(cover: Cover, maxSize: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cover.open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample >= maxSize * 2) sample *= 2
+        val options =
+            BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+        return cover.open()?.use { BitmapFactory.decodeStream(it, null, options) }
     }
 
     /**

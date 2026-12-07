@@ -30,13 +30,15 @@ import androidx.core.content.edit
 import java.io.File
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import org.rivalafk.musikr.Music
 
 /**
  * Persistent, year/hour-bucketed listening statistics.
  *
- * Only the last five years are kept. Deltas are debounced before touching disk, while [snapshot]
- * merges pending values so the UI can tick in real time.
+ * Everything is mirrored in memory once at startup: the stats screen then reads an already-sorted
+ * list instead of iterating the whole SharedPreferences map every second, and all disk writes run
+ * on a dedicated background thread rather than on the main thread.
  */
 object ListeningStats {
     private const val PREFS_NAME = "klyd_listening_stats"
@@ -48,9 +50,20 @@ object ListeningStats {
 
     @Volatile private var prefs: SharedPreferences? = null
 
+    private val io =
+        Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "klyd-stats-io").apply { isDaemon = true }
+        }
     private val pending = ConcurrentHashMap<String, Long>()
+    private val pendingPlays = ConcurrentHashMap<String, Long>()
+    private val metaCache = ConcurrentHashMap<String, String>()
+    private val playCache = ConcurrentHashMap<String, Long>()
+    private val liveEntries = ConcurrentHashMap<String, Entry>()
     private val handler = Handler(Looper.getMainLooper())
     private val flushRunnable = Runnable { flush() }
+
+    @Volatile private var cachedSnapshot: List<Entry> = emptyList()
+    @Volatile private var snapshotDirty = true
 
     data class Entry(
         val year: Int,
@@ -88,6 +101,28 @@ object ListeningStats {
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = loaded
         pruneOldYears(loaded)
+        loadCaches(loaded)
+    }
+
+    /** One-time parse of persisted stats. Never called on the hot path. */
+    private fun loadCaches(shared: SharedPreferences) {
+        val all = shared.all
+        metaCache.clear()
+        playCache.clear()
+        liveEntries.clear()
+        for ((key, value) in all) {
+            when {
+                key.startsWith(META_PREFIX) ->
+                    metaCache[key.removePrefix(META_PREFIX)] = value as? String ?: ""
+                key.startsWith(PLAY_PREFIX) ->
+                    playCache[key] = (value as? Number)?.toLong() ?: 0L
+                value is Long -> {
+                    val parts = key.split('|')
+                    if (parts.size == 3) liveEntries[key] = parseMeta(key, value)
+                }
+            }
+        }
+        snapshotDirty = true
     }
 
     /** Adds wall-clock listening time for [uid]. Huge jumps (app suspended) are ignored. */
@@ -104,63 +139,75 @@ object ListeningStats {
         val key = "${now.get(Calendar.YEAR)}|$uid|${now.get(Calendar.HOUR_OF_DAY)}"
         pending[key] = (pending[key] ?: 0L) + deltaMs
 
-        val shared = prefs ?: return
-        if (!shared.contains(META_PREFIX + key)) {
+        if (!metaCache.containsKey(key)) {
             val meta =
                 listOf(title, artists, playlist.orEmpty(), durationMs.toString())
                     .joinToString(SEP.toString()) { value ->
                         value.replace(SEP, ' ').replace('\n', ' ').replace('\r', ' ')
                     }
-            shared.edit { putString(META_PREFIX + key, meta).apply() }
+            metaCache[key] = meta
+            val shared = prefs
+            if (shared != null) {
+                io.execute { shared.edit { putString(META_PREFIX + key, meta).apply() } }
+            }
         }
 
-        handler.removeCallbacks(flushRunnable)
-        handler.postDelayed(flushRunnable, FLUSH_DELAY_MS)
+        liveEntries[key] =
+            liveEntries[key]?.let { it.copy(listenedMs = it.listenedMs + deltaMs) }
+                ?: parseMeta(key, deltaMs)
+        snapshotDirty = true
+        scheduleFlush()
     }
 
     /** Counts one play of [uid] in the current year. */
     fun markPlay(uid: Music.UID) {
-        val key = PLAY_PREFIX + Calendar.getInstance().get(Calendar.YEAR) + "|" + uid
-        val shared = prefs ?: return
-        shared.edit { putLong(key, (shared.getLong(key, 0L)) + 1L).apply() }
+        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val playKey = PLAY_PREFIX + year + "|" + uid
+        val count = (playCache[playKey] ?: 0L) + 1L
+        playCache[playKey] = count
+        pendingPlays[playKey] = (pendingPlays[playKey] ?: 0L) + 1L
+        liveEntries.replaceAll { _, entry ->
+            if (entry.year == year && entry.uid == uid) entry.copy(plays = count) else entry
+        }
+        snapshotDirty = true
+        scheduleFlush()
+    }
+
+    private fun scheduleFlush() {
+        handler.removeCallbacks(flushRunnable)
+        handler.postDelayed(flushRunnable, FLUSH_DELAY_MS)
     }
 
     fun flush() {
         val shared = prefs ?: return
-        if (pending.isEmpty()) return
-        val editor = shared.edit()
-        pending.forEach { (key, value) ->
-            editor.putLong(key, (shared.getLong(key, 0L)) + value)
-        }
+        val deltas = HashMap(pending)
         pending.clear()
-        editor.apply()
+        val plays = HashMap(pendingPlays)
+        pendingPlays.clear()
+        if (deltas.isEmpty() && plays.isEmpty()) return
+        io.execute {
+            val editor = shared.edit()
+            deltas.forEach { (key, value) ->
+                editor.putLong(key, (shared.getLong(key, 0L)) + value)
+            }
+            plays.forEach { (key, value) ->
+                editor.putLong(key, (shared.getLong(key, 0L)) + value)
+            }
+            editor.apply()
+        }
     }
 
     /** Current data including deltas that have not been flushed yet. */
     fun snapshot(): List<Entry> {
-        val result = mutableMapOf<String, Entry>()
-        val shared = prefs
-        if (shared != null) {
-            for ((key, value) in shared.all) {
-                if (value !is Long || key.startsWith(META_PREFIX)) continue
-                val entry = parseEntry(shared, key, value) ?: continue
-                result[key] = entry
-            }
+        if (snapshotDirty) {
+            cachedSnapshot =
+                liveEntries.values.sortedWith(
+                    compareByDescending<Entry> { it.year }
+                        .thenByDescending { it.listenedMs },
+                )
+            snapshotDirty = false
         }
-        for ((key, value) in pending) {
-            val existing = result[key]
-            val meta = shared?.getString(META_PREFIX + key, "")
-            result[key] =
-                if (existing != null) {
-                    existing.copy(listenedMs = existing.listenedMs + value)
-                } else {
-                    parseMeta(key, shared, value)
-                }
-        }
-        return result.values.sortedWith(
-            compareByDescending<Entry> { it.year }
-                .thenByDescending { it.listenedMs },
-        )
+        return cachedSnapshot
     }
 
     fun entries(): List<Entry> {
@@ -216,24 +263,24 @@ object ListeningStats {
 
     fun clear() {
         pending.clear()
+        pendingPlays.clear()
+        liveEntries.clear()
+        metaCache.clear()
+        playCache.clear()
+        cachedSnapshot = emptyList()
+        snapshotDirty = false
         handler.removeCallbacks(flushRunnable)
-        prefs?.edit { clear().apply() }
+        val shared = prefs
+        if (shared != null) io.execute { shared.edit { clear().apply() } }
     }
 
-    private fun parseEntry(shared: SharedPreferences, key: String, value: Long): Entry? {
-        val parts = key.split('|')
-        if (parts.size != 3) return null
-        return parseMeta(key, shared, value)
-    }
-
-    private fun parseMeta(key: String, shared: SharedPreferences?, value: Long): Entry {
+    private fun parseMeta(key: String, value: Long): Entry {
         val parts = key.split('|')
         val year = parts.getOrNull(0)?.toIntOrNull() ?: 0
         val uid = parts.getOrNull(1).orEmpty()
         val hour = parts.getOrNull(2)?.toIntOrNull() ?: 0
-        val fields = (shared?.getString(META_PREFIX + key, "") ?: "").split(SEP, limit = 4)
+        val fields = (metaCache[key] ?: "").split(SEP, limit = 4)
         val duration = fields.getOrNull(3)?.toLongOrNull() ?: 0L
-        val playsKey = PLAY_PREFIX + year + "|" + uid
         return Entry(
             year = year,
             hour = hour,
@@ -243,7 +290,7 @@ object ListeningStats {
             playlist = fields.getOrNull(2).orEmpty(),
             durationMs = duration,
             listenedMs = value,
-            plays = shared?.getLong(playsKey, 0L) ?: 0L,
+            plays = playCache[PLAY_PREFIX + year + "|" + uid] ?: 0L,
         )
     }
 
@@ -252,7 +299,14 @@ object ListeningStats {
         val editor = shared.edit()
         var changed = false
         for (key in shared.all.keys) {
-            val year = key.removePrefix(META_PREFIX).split('|').first().toIntOrNull() ?: continue
+            val year =
+                when {
+                    key.startsWith(META_PREFIX) ->
+                        key.removePrefix(META_PREFIX).split('|').first().toIntOrNull()
+                    key.startsWith(PLAY_PREFIX) ->
+                        key.removePrefix(PLAY_PREFIX).split('|').first().toIntOrNull()
+                    else -> key.split('|').first().toIntOrNull()
+                } ?: continue
             if (year < oldest) {
                 editor.remove(key)
                 changed = true

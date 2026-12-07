@@ -112,6 +112,7 @@ class ExoPlaybackStateHolder(
     private var statsLastRealtimeMs = 0L
     private var statsTicker: Job? = null
     private var visualizer: Visualizer? = null
+    private var audioSessionId = 0
 
     var sessionOngoing = false
         private set
@@ -126,6 +127,11 @@ class ExoPlaybackStateHolder(
         playbackSettings.registerListener(this)
         imageSettings.registerListener(this)
 
+        // Spectrum analysis only runs while the EQ graph is visible.
+        LiveSpectrum.onActiveChanged = { syncVisualizer() }
+        audioSessionId = player.audioSessionId
+        syncVisualizer()
+
         // 1.1: sample listening time on our own clock. Progression is only polled on player
         // events, so hooking stats into it missed almost all of the elapsed time.
         statsTicker =
@@ -138,6 +144,7 @@ class ExoPlaybackStateHolder(
     }
 
     fun release() {
+        LiveSpectrum.onActiveChanged = null
         releaseVisualizer()
         statsTicker?.cancel()
         statsTicker = null
@@ -637,42 +644,49 @@ class ExoPlaybackStateHolder(
     }
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
-        setupVisualizer(audioSessionId)
+        this.audioSessionId = audioSessionId
+        syncVisualizer()
     }
 
-    private fun setupVisualizer(audioSessionId: Int) {
-        releaseVisualizer()
+    /** Lazily create/enable the Visualizer only when a spectrum consumer is active. */
+    private fun syncVisualizer() {
         if (audioSessionId == 0) return
-        try {
-            val viz =
-                Visualizer(audioSessionId).apply {
-                    captureSize = Visualizer.getCaptureSizeRange()[1]
-                    setDataCaptureListener(
-                        object : Visualizer.OnDataCaptureListener {
-                            override fun onWaveFormDataCapture(
-                                visualizer: Visualizer,
-                                waveform: ByteArray,
-                                samplingRate: Int,
-                            ) {
-                                LiveSpectrum.updateFromWaveform(waveform)
-                            }
-
-                            override fun onFftDataCapture(
-                                visualizer: Visualizer,
-                                fft: ByteArray,
-                                samplingRate: Int,
-                            ) = Unit
-                        },
-                        20_000,
-                        true,
-                        false,
-                    )
-                    enabled = true
-                }
-            visualizer = viz
-        } catch (error: Exception) {
-            L.w("Spectrum visualizer unavailable: ${error.message}")
+        if (!LiveSpectrum.active) {
+            visualizer?.enabled = false
+            return
         }
+        if (visualizer == null) {
+            try {
+                visualizer =
+                    Visualizer(audioSessionId).apply {
+                        captureSize = Visualizer.getCaptureSizeRange()[1]
+                        setDataCaptureListener(
+                            object : Visualizer.OnDataCaptureListener {
+                                override fun onWaveFormDataCapture(
+                                    visualizer: Visualizer,
+                                    waveform: ByteArray,
+                                    samplingRate: Int,
+                                ) = Unit
+
+                                override fun onFftDataCapture(
+                                    visualizer: Visualizer,
+                                    fft: ByteArray,
+                                    samplingRate: Int,
+                                ) {
+                                    LiveSpectrum.updateFromVisualizerFft(fft, samplingRate)
+                                }
+                            },
+                            20_000,
+                            false,
+                            true,
+                        )
+                    }
+            } catch (error: Exception) {
+                L.w("Spectrum visualizer unavailable: ${error.message}")
+                return
+            }
+        }
+        visualizer?.enabled = true
     }
 
     private fun releaseVisualizer() {
