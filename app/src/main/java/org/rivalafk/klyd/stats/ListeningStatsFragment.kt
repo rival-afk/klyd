@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -36,11 +37,15 @@ import java.util.Calendar
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentListeningStatsBinding
 import org.rivalafk.klyd.music.ListeningStats
+import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.ui.ViewBindingFragment
+import org.rivalafk.musikr.Music
 
 /** 1.1: live, year/hour-bucketed listening statistics. */
 @AndroidEntryPoint
 class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding>() {
+    @Inject lateinit var musicRepository: MusicRepository
+
     private var ticker: Job? = null
     private var lastContentSignature: String? = null
 
@@ -54,7 +59,15 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
             requireActivity().findNavController(R.id.nav_host).navigateUp()
         }
         binding.statsExport.setOnClickListener {
-            val name = ListeningStats.export(requireContext())
+            val name =
+                ListeningStats.export(
+                    requireContext(),
+                    durationResolver = { uid ->
+                        Music.UID.fromString(uid)?.let { parsed ->
+                            musicRepository.library?.findSong(parsed)?.durationMs ?: 0L
+                        } ?: 0L
+                    },
+                )
             val message =
                 if (name != null) {
                     getString(R.string.fmt_stats_exported, name)

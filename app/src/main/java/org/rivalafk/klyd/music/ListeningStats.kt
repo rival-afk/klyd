@@ -58,6 +58,7 @@ object ListeningStats {
     private val pendingPlays = ConcurrentHashMap<String, Long>()
     private val metaCache = ConcurrentHashMap<String, String>()
     private val playCache = ConcurrentHashMap<String, Long>()
+    private val durationCache = ConcurrentHashMap<String, Long>()
     private val liveEntries = ConcurrentHashMap<String, Entry>()
     private val handler = Handler(Looper.getMainLooper())
     private val flushRunnable = Runnable { flush() }
@@ -109,11 +110,19 @@ object ListeningStats {
         val all = shared.all
         metaCache.clear()
         playCache.clear()
+        durationCache.clear()
         liveEntries.clear()
         for ((key, value) in all) {
             when {
-                key.startsWith(META_PREFIX) ->
-                    metaCache[key.removePrefix(META_PREFIX)] = value as? String ?: ""
+                key.startsWith(META_PREFIX) -> {
+                    val metaKey = key.removePrefix(META_PREFIX)
+                    val meta = value as? String ?: ""
+                    metaCache[metaKey] = meta
+                    val duration = meta.split(SEP, limit = 4).getOrNull(3)?.toLongOrNull() ?: 0L
+                    if (duration > 0L) {
+                        metaKey.split('|').getOrNull(1)?.let { durationCache[it] = duration }
+                    }
+                }
                 key.startsWith(PLAY_PREFIX) ->
                     playCache[key] = (value as? Number)?.toLong() ?: 0L
             }
@@ -141,7 +150,10 @@ object ListeningStats {
         val key = "${now.get(Calendar.YEAR)}|$uid|${now.get(Calendar.HOUR_OF_DAY)}"
         pending[key] = (pending[key] ?: 0L) + deltaMs
 
-        if (!metaCache.containsKey(key)) {
+        if (durationMs > 0L) durationCache[uid.toString()] = durationMs
+        val existingDuration =
+            metaCache[key]?.split(SEP, limit = 4)?.getOrNull(3)?.toLongOrNull() ?: 0L
+        if (existingDuration <= 0L) {
             val meta =
                 listOf(title, artists, playlist.orEmpty(), durationMs.toString())
                     .joinToString(SEP.toString()) { value ->
@@ -217,12 +229,22 @@ object ListeningStats {
         return snapshot()
     }
 
-    fun export(context: Context, name: String = "klyd-listening-stats.csv"): String? {
+    fun export(
+        context: Context,
+        name: String = "klyd-listening-stats.csv",
+        durationResolver: ((String) -> Long)? = null,
+    ): String? {
         flush()
         val header =
             "year;hour;day_part;track;artist;playlist;duration_ms;plays;estimated_plays;listened_ms;listened_time"
         val rows =
             entries().map { entry ->
+                val duration =
+                    entry.durationMs.takeIf { it > 0L }
+                        ?: durationResolver?.invoke(entry.uid)?.takeIf { it > 0L }
+                        ?: 0L
+                val estimatedPlays =
+                    if (duration > 0L) entry.listenedMs / duration else entry.plays
                 listOf(
                     entry.year.toString(),
                     entry.hour.toString(),
@@ -230,11 +252,11 @@ object ListeningStats {
                     entry.title,
                     entry.artists,
                     entry.playlist,
-                    entry.durationMs.toString(),
+                    duration.toString(),
                     entry.plays.toString(),
-                    entry.estimatedPlays().toString(),
+                    estimatedPlays.toString(),
                     entry.listenedMs.toString(),
-                    formatDuration(entry.listenedMs),
+                    formatDurationLong(entry.listenedMs),
                 ).joinToString(";") { field -> "\"${field.replace("\"", "\"\"")}\"" }
             }
         val csv = (listOf(header) + rows).joinToString("\n")
@@ -269,6 +291,7 @@ object ListeningStats {
         liveEntries.clear()
         metaCache.clear()
         playCache.clear()
+        durationCache.clear()
         cachedSnapshot = emptyList()
         snapshotDirty = false
         handler.removeCallbacks(flushRunnable)
@@ -282,7 +305,10 @@ object ListeningStats {
         val uid = parts.getOrNull(1).orEmpty()
         val hour = parts.getOrNull(2)?.toIntOrNull() ?: 0
         val fields = (metaCache[key] ?: "").split(SEP, limit = 4)
-        val duration = fields.getOrNull(3)?.toLongOrNull() ?: 0L
+        val duration =
+            fields.getOrNull(3)?.toLongOrNull()?.takeIf { it > 0L }
+                ?: durationCache[uid]
+                ?: 0L
         return Entry(
             year = year,
             hour = hour,
@@ -315,6 +341,12 @@ object ListeningStats {
             }
         }
         if (changed) editor.apply()
+    }
+
+    /** Always HH:MM:SS so CSV rows can never be mistaken for 24 hours when they are 24 minutes. */
+    fun formatDurationLong(ms: Long): String {
+        val totalSeconds = ms / 1000
+        return "%d:%02d:%02d".format(totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60)
     }
 
     fun formatDuration(ms: Long): String {
