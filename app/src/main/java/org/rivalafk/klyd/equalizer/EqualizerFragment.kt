@@ -31,13 +31,10 @@ import com.google.android.material.slider.Slider
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentEqualizerBinding
 import org.rivalafk.klyd.playback.PlaybackSettings
-import org.rivalafk.klyd.playback.equalizer.EqualizerAudioProcessor
-import org.rivalafk.klyd.playback.equalizer.EqualizerConfig
 import org.rivalafk.klyd.ui.ViewBindingFragment
 
 /** The equalizer tab: preamp, tone, eight vertical bands, tempo and pitch. */
@@ -59,7 +56,6 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         binding.equalizerSwitch.isChecked = playbackSettings.equalizerEnabled
         binding.equalizerSwitch.setOnCheckedChangeListener { _, checked ->
             playbackSettings.equalizerEnabled = checked
-            updateGraph()
         }
 
         bindGain(
@@ -67,33 +63,31 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
             binding.eqPreampTicker,
             playbackSettings.equalizerPreAmp,
             getString(R.string.set_eq_preamp),
-        ) { playbackSettings.equalizerPreAmp = it; updateGraph() }
+        ) { playbackSettings.equalizerPreAmp = it }
 
         bindGain(
             binding.eqBassSlider,
             binding.eqBassTicker,
             playbackSettings.equalizerBass,
             getString(R.string.set_eq_bass),
-        ) { playbackSettings.equalizerBass = it; updateGraph() }
+        ) { playbackSettings.equalizerBass = it }
 
         bindGain(
             binding.eqTrebleSlider,
             binding.eqTrebleTicker,
             playbackSettings.equalizerTreble,
             getString(R.string.set_eq_treble),
-        ) { playbackSettings.equalizerTreble = it; updateGraph() }
+        ) { playbackSettings.equalizerTreble = it }
 
         binding.eqPreampReset.setOnClickListener {
             binding.eqPreampSlider.value = 0f
             playbackSettings.equalizerPreAmp = 0f
-            updateGraph()
         }
         binding.eqToneReset.setOnClickListener {
             binding.eqBassSlider.value = 0f
             binding.eqTrebleSlider.value = 0f
             playbackSettings.equalizerBass = 0f
             playbackSettings.equalizerTreble = 0f
-            updateGraph()
         }
         binding.eqTempoReset.setOnClickListener {
             binding.eqTempoSlider.value = 100f
@@ -137,7 +131,6 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                             val bands = playbackSettings.equalizerBands
                             bands[index] = gain
                             playbackSettings.equalizerBands = bands
-                            updateGraph()
                         }
                     }
 
@@ -158,27 +151,15 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                     val bands = playbackSettings.equalizerBands
                     bands[index] = newValue
                     playbackSettings.equalizerBands = bands
-                    updateGraph()
                 }
             }
         }
-
-        requireBinding().eqGraph.bandGains = playbackSettings.equalizerBands.copyOf()
-        requireBinding().eqGraph.onBandChanged = { index, gainDb ->
-            bandSeeks[index]?.progress = gainToProgress(gainDb)
-            val bands = playbackSettings.equalizerBands
-            bands[index] = gainDb
-            playbackSettings.equalizerBands = bands
-            updateGraph()
-        }
-        updateGraph()
 
         binding.eqBandsReset.setOnClickListener {
             for (index in 0 until BAND_COUNT) {
                 bandSeeks[index]?.progress = gainToProgress(0f)
             }
             playbackSettings.equalizerBands = FloatArray(BAND_COUNT)
-            updateGraph()
         }
 
         bindTempo(binding.eqTempoSlider, binding.eqTempoTicker)
@@ -319,28 +300,6 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
     private fun formatGain(value: Float) =
         String.format(Locale.getDefault(), "%+.1f", value)
 
-    private fun updateGraph() {
-        val bands = playbackSettings.equalizerBands
-        val enabled = playbackSettings.equalizerEnabled
-        requireBinding().eqGraph.bandGains =
-            (if (enabled) bands else FloatArray(bands.size)).copyOf()
-        val config =
-            EqualizerConfig(
-                enabled = playbackSettings.equalizerEnabled,
-                preampDb = playbackSettings.equalizerPreAmp,
-                bassDb = playbackSettings.equalizerBass,
-                trebleDb = playbackSettings.equalizerTreble,
-                bands = bands,
-            )
-        requireBinding().eqGraph.setResponse(
-            EqualizerAudioProcessor.magnitudeResponseDb(config, 44100f, graphFrequencies()),
-        )
-    }
-
-    private fun graphFrequencies() =
-        FloatArray(64) { index ->
-            40f * (16000f / 40f).pow(index.toFloat() / 63f)
-        }
 
     private fun formatPitch(value: Float): String =
         if (kotlin.math.abs(value) < 0.05f) {
