@@ -112,7 +112,7 @@ class ExoPlaybackStateHolder(
     private var statsLastRealtimeMs = 0L
     private var statsTicker: Job? = null
     private var visualizer: Visualizer? = null
-    private var audioSessionId = 0
+    private var spectrumSessionId = 0
 
     var sessionOngoing = false
         private set
@@ -129,7 +129,7 @@ class ExoPlaybackStateHolder(
 
         // Spectrum analysis only runs while the EQ graph is visible.
         LiveSpectrum.onActiveChanged = { syncVisualizer() }
-        audioSessionId = player.audioSessionId
+        spectrumSessionId = player.audioSessionId
         syncVisualizer()
 
         // 1.1: sample listening time on our own clock. Progression is only polled on player
@@ -644,13 +644,13 @@ class ExoPlaybackStateHolder(
     }
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
-        this.audioSessionId = audioSessionId
+        spectrumSessionId = audioSessionId
         syncVisualizer()
     }
 
     /** Lazily create/enable the Visualizer only when a spectrum consumer is active. */
     private fun syncVisualizer() {
-        if (audioSessionId == 0) return
+        if (spectrumSessionId == 0) return
         if (!LiveSpectrum.active) {
             try {
                 visualizer?.enabled = false
@@ -662,7 +662,7 @@ class ExoPlaybackStateHolder(
         if (visualizer == null) {
             try {
                 visualizer =
-                    Visualizer(audioSessionId).apply {
+                    Visualizer(spectrumSessionId).apply {
                         captureSize = Visualizer.getCaptureSizeRange()[1]
                         setDataCaptureListener(
                             object : Visualizer.OnDataCaptureListener {

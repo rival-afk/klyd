@@ -163,7 +163,7 @@ constructor(
         for (i in 1 until displayedSpectrum.size) {
             hillPath.lineTo(i * step, bottom - displayedSpectrum[i] * plotHeight * 0.85f)
         }
-        canvas.drawPath(hillLine, spectrumStroke)
+        canvas.drawPath(hillPath, spectrumStroke)
 
         // EQ magnitude curve with band dots.
         curvePath.rewind()

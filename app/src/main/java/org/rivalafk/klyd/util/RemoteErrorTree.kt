@@ -18,12 +18,13 @@
 
 package org.rivalafk.klyd.util
 
+import android.util.Log
 import timber.log.Timber
 
 /** Forwards ERROR/ASSERT logs to [CrashReporter] so real errors are uploaded automatically. */
 class RemoteErrorTree : Timber.Tree() {
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-        if (priority < Timber.ERROR) return
+        if (priority < Log.ERROR) return
         CrashReporter.reportError(
             message = if (tag.isNullOrEmpty()) message else "[$tag] $message",
             throwable = t,

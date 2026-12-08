@@ -169,7 +169,7 @@ object ListeningStats {
         playCache[playKey] = count
         pendingPlays[playKey] = (pendingPlays[playKey] ?: 0L) + 1L
         liveEntries.replaceAll { _, entry ->
-            if (entry.year == year && entry.uid == uid) entry.copy(plays = count) else entry
+            if (entry.year == year && entry.uid == uid.toString()) entry.copy(plays = count) else entry
         }
         snapshotDirty = true
         scheduleFlush()
