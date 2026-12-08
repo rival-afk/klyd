@@ -22,7 +22,9 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import android.util.Log
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log10
@@ -41,6 +43,8 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
     private val bars = FloatArray(LiveSpectrum.BAND_COUNT)
     private var windowIndex = 0
     private var sampleRate = 44100
+    private var pcmFloat = false
+    private var lastLogMs = 0L
 
     init {
         for (i in 0 until windowSize) {
@@ -49,9 +53,13 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
+        if (
+            inputAudioFormat.encoding != C.ENCODING_PCM_16BIT &&
+            inputAudioFormat.encoding != C.ENCODING_PCM_FLOAT
+        ) {
             throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
+        pcmFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         sampleRate = inputAudioFormat.sampleRate
         return inputAudioFormat
     }
@@ -63,29 +71,34 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
         val limit = inputBuffer.limit()
         val out = replaceOutputBuffer(limit - pos)
 
-        // Nothing consumes the spectrum (EQ screen closed): pure byte copy, no FFT/allocations.
+        // Pass the audio through byte-for-byte; work on a duplicate so the sink sees no changes.
+        val source = inputBuffer.duplicate()
+        source.position(pos)
+        source.limit(limit)
+        out.put(source)
+        inputBuffer.position(limit)
+        out.flip()
+
         if (!LiveSpectrum.active) {
             if (windowIndex != 0) {
                 window.fill(0f)
                 windowIndex = 0
                 bars.fill(0f)
             }
-            val source = inputBuffer.duplicate()
-            source.position(pos)
-            source.limit(limit)
-            out.put(source)
-            inputBuffer.position(limit)
-            out.flip()
             return
         }
 
-        for (i in pos until limit step 2) {
-            val low = inputBuffer.get(i).toInt() and 0xFF
-            val high = inputBuffer.get(i + 1).toInt().shl(8)
-            val sample = (low or high).toShort().toFloat() / 32768f
-            out.put((low and 0xFF).toByte())
-            out.put((high shr 8 and 0xFF).toByte())
-
+        val reader =
+            inputBuffer.duplicate().apply {
+                position(pos)
+                limit(limit)
+                order(ByteOrder.LITTLE_ENDIAN)
+            }
+        val step = if (pcmFloat) 4 else 2
+        var offset = pos
+        while (offset + step <= limit) {
+            val sample =
+                if (pcmFloat) reader.getFloat(offset) else reader.getShort(offset) / 32768f
             real[windowIndex] = sample * window[windowIndex]
             imag[windowIndex] = 0f
             windowIndex++
@@ -93,10 +106,8 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
                 analyse()
                 windowIndex = 0
             }
+            offset += step
         }
-
-        inputBuffer.position(limit)
-        out.flip()
     }
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
@@ -120,6 +131,11 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
             bars[band] = max(bars[band] * 0.82f, normalized)
         }
         LiveSpectrum.update(bars)
+        val now = System.currentTimeMillis()
+        if (now - lastLogMs > 2000L) {
+            lastLogMs = now
+            Log.w("KlydSpectrum", "proc max=${bars.maxOrNull() ?: 0f} float=$pcmFloat sr=$sampleRate")
+        }
     }
 
     private fun fft(re: FloatArray, im: FloatArray) {

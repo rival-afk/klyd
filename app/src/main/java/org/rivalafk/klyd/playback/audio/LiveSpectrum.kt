@@ -18,6 +18,8 @@
 
 package org.rivalafk.klyd.playback.audio
 
+import android.util.Log
+
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log10
@@ -48,6 +50,7 @@ object LiveSpectrum {
     /** Notified when [active] changes, used to enable/disable the Visualizer. */
     @Volatile var onActiveChanged: ((Boolean) -> Unit)? = null
 
+    private var lastVizLogMs = 0L
     private val waveformRe = FloatArray(WINDOW_SIZE)
     private val waveformIm = FloatArray(WINDOW_SIZE)
     private val hann =
@@ -86,6 +89,14 @@ object LiveSpectrum {
                 magnitude = max(magnitude, maxOf(real, imaginary).toFloat())
             }
             current[band] = max(current[band] * 0.8f, (magnitude / 160f).coerceIn(0f, 1f))
+        }
+        val now = System.currentTimeMillis()
+        if (now - lastVizLogMs > 2000L) {
+            lastVizLogMs = now
+            Log.w(
+                "KlydSpectrum",
+                "viz fft bytes=${fft.size} rate=$samplingRate max=${current.maxOrNull() ?: 0f}",
+            )
         }
     }
 
