@@ -25,23 +25,34 @@ import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentEqualizerBinding
+import org.rivalafk.klyd.music.resolve
+import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.playback.PlaybackSettings
+import org.rivalafk.klyd.playback.PlaybackViewModel
 import org.rivalafk.klyd.ui.ViewBindingFragment
+import org.rivalafk.musikr.Song
 
 /** The equalizer tab: preamp, tone, eight vertical bands, tempo and pitch. */
 @AndroidEntryPoint
 class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
     @Inject lateinit var playbackSettings: PlaybackSettings
+    private val playbackModel: PlaybackViewModel by activityViewModels()
 
+    private var nowPlayingJob: Job? = null
     private val bandSeeks = arrayOfNulls<VerticalSeekBar>(BAND_COUNT)
     private val bandValues = arrayOfNulls<TextView>(BAND_COUNT)
 
@@ -183,6 +194,41 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
             playbackSettings.tempoPercent = 100
             playbackSettings.pitchSemitones = 0f
         }
+
+        // Mirror the mini-player so the EQ screen always shows what is currently playing.
+        nowPlayingJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                launch {
+                    playbackModel.song.collectLatest { song -> updateNowPlaying(binding, song) }
+                }
+                launch {
+                    playbackModel.positionDs.collectLatest { positionDs ->
+                        binding.eqNpProgress.progress = (positionDs / 100).toInt()
+                    }
+                }
+            }
+    }
+
+    override fun onDestroyBinding(binding: FragmentEqualizerBinding) {
+        nowPlayingJob?.cancel()
+        nowPlayingJob = null
+        super.onDestroyBinding(binding)
+    }
+
+    private fun updateNowPlaying(
+        binding: FragmentEqualizerBinding,
+        song: Song?,
+    ) {
+        if (song == null) {
+            binding.eqNpTitle.text = getString(R.string.def_track)
+            binding.eqNpInfo.text = ""
+            binding.eqNpProgress.progress = 0
+            return
+        }
+        binding.eqNpCover.bind(song)
+        binding.eqNpTitle.text = song.name.resolve(requireContext())
+        binding.eqNpInfo.text = song.artists.resolveNames(requireContext())
+        binding.eqNpProgress.max = (song.durationMs / 100).toInt().coerceAtLeast(1)
     }
 
     private fun bindGain(
