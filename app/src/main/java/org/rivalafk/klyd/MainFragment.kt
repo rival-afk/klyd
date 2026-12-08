@@ -408,10 +408,6 @@ class MainFragment :
                 L.d("Creating playlist")
                 musicModel.createPlaylist()
             }
-            R.id.action_import_playlist -> {
-                L.d("Importing playlist")
-                musicModel.importPlaylist()
-            }
             else -> {}
         }
         // Returning false to close the speed dial results in no animation, manually close instead.

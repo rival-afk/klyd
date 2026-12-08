@@ -104,7 +104,9 @@ private constructor(
 
     fun start() {
         if (musicRepository.indexingState == null) {
-            requestIndex(true)
+            // Always rescan on a fresh process so files added to Music/<folder> while the app was
+            // closed appear in their folder playlists without waiting for a manual refresh.
+            requestIndex(false)
         }
     }
 
