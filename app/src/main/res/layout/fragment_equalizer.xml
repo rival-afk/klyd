@@ -220,15 +220,11 @@
                     android:src="@drawable/ic_reset_24" />
             </LinearLayout>
 
-            <org.rivalafk.klyd.equalizer.SpectrumHillsLayout
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
                 <!-- 60 Hz -->
                 <LinearLayout
@@ -492,9 +488,8 @@
                         android:layout_height="wrap_content"
                         android:text="@string/set_eq_band_16k"
                         android:textAppearance="?attr/textAppearanceLabelSmall" />
-                    </LinearLayout>
                 </LinearLayout>
-            </org.rivalafk.klyd.equalizer.SpectrumHillsLayout>
+            </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
@@ -594,58 +589,6 @@
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="@dimen/spacing_large"
                 android:text="@string/lbl_reset" />
-
-            <!-- Currently playing track, mirroring the home mini-player. -->
-            <LinearLayout
-                android:id="@+id/eq_now_playing"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_large"
-                android:background="?attr/colorSurfaceContainerLow"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_small">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <org.rivalafk.klyd.image.CoverView
-                        android:id="@+id/eq_np_cover"
-                        style="@style/Widget.Klyd.Image.Small"
-                        app:enablePlaybackIndicator="false"
-                        app:enableSelectionBadge="false" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_small"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/eq_np_title"
-                            style="@style/Widget.Klyd.TextView.Primary.Compact"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            tools:text="Сейчас играет" />
-
-                        <TextView
-                            android:id="@+id/eq_np_info"
-                            style="@style/Widget.Klyd.TextView.Secondary.Compact"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            tools:text="Исполнитель" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:id="@+id/eq_np_progress"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_tiny" />
-            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

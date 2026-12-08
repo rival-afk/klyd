@@ -22,7 +22,6 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -44,7 +43,6 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
     private var windowIndex = 0
     private var sampleRate = 44100
     private var pcmFloat = false
-    private var lastLogMs = 0L
 
     init {
         for (i in 0 until windowSize) {
@@ -131,11 +129,6 @@ class SpectrumCaptureAudioProcessor : BaseAudioProcessor() {
             bars[band] = max(bars[band] * 0.82f, normalized)
         }
         LiveSpectrum.update(bars)
-        val now = System.currentTimeMillis()
-        if (now - lastLogMs > 2000L) {
-            lastLogMs = now
-            Log.w("KlydSpectrum", "proc max=${bars.maxOrNull() ?: 0f} float=$pcmFloat sr=$sampleRate")
-        }
     }
 
     private fun fft(re: FloatArray, im: FloatArray) {

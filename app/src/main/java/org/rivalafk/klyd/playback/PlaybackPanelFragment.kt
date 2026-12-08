@@ -58,6 +58,7 @@ import org.rivalafk.klyd.util.showToast
 import org.rivalafk.klyd.util.smoothScrollByPageTo
 import org.rivalafk.klyd.util.systemBarInsetsCompat
 import org.rivalafk.musikr.MusicParent
+import org.rivalafk.musikr.Playlist
 import org.rivalafk.musikr.Song
 import timber.log.Timber as L
 
@@ -259,8 +260,10 @@ class PlaybackPanelFragment :
         val context = requireContext()
         L.d("Updating song display: $song")
         binding.playbackSong.text = song.name.resolve(context)
-        binding.playbackArtist.text = song.artists.resolveNames(context)
-        binding.playbackAlbum?.text = song.album.name.resolve(context)
+        // Prefer the current folder playlist over the album when one is playing.
+        val playlistName = (playbackModel.parent.value as? Playlist)?.name?.resolve(context)
+        binding.playbackArtist.text = playlistName ?: song.artists.resolveNames(context)
+        binding.playbackAlbum?.text = playlistName ?: song.album.name.resolve(context)
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
     }
 
