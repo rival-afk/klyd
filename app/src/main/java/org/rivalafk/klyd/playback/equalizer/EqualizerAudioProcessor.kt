@@ -214,6 +214,8 @@ constructor() : BaseAudioProcessor() {
             sampleRate: Float,
             frequencies: FloatArray,
         ): FloatArray {
+            // A disabled EQ applies no DSP, so its response is a flat 0 dB line.
+            if (!config.enabled) return FloatArray(frequencies.size)
             val coefficients = mutableListOf<Coefficients>()
             coefficients.add(lowShelf(120f, sampleRate, config.bassDb))
             coefficients.add(highShelf(5000f, sampleRate, config.trebleDb))

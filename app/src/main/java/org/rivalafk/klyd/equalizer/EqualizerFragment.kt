@@ -321,7 +321,9 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
 
     private fun updateGraph() {
         val bands = playbackSettings.equalizerBands
-        requireBinding().eqGraph.bandGains = bands.copyOf()
+        val enabled = playbackSettings.equalizerEnabled
+        requireBinding().eqGraph.bandGains =
+            (if (enabled) bands else FloatArray(bands.size)).copyOf()
         val config =
             EqualizerConfig(
                 enabled = playbackSettings.equalizerEnabled,
