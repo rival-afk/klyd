@@ -250,7 +250,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         binding.homeDownloadsContainer.isVisible = tab == BottomTab.DOWNLOADS
         binding.homeSettingsContainer.isVisible = tab == BottomTab.SETTINGS
         if (tab == BottomTab.MUSIC) {
-            updateIndexerState(musicModel.indexingState)
+            updateIndexerState(musicModel.indexingState.value)
         } else {
             binding.homeIndexingContainer.isVisible = false
         }
