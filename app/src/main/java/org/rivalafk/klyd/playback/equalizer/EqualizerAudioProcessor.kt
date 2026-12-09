@@ -132,7 +132,7 @@ constructor() : BaseAudioProcessor() {
                 }
                 frame++
             }
-            if (!debugLogged) {
+            if (!debugLogged && (limit - pos) / 2 > 0) {
                 debugLogged = true
                 val count = (limit - pos) / 2
                 Log.w(
