@@ -92,9 +92,6 @@ class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: Attr
 
     override fun applyWindowInsets(child: View, insets: WindowInsets): WindowInsets {
         super.applyWindowInsets(child, insets)
-        // The bottom navigation bar sits below the mini player; lift the collapsed player
-        // above it so the two never overlap.
-        peekHeight += child.context.getDimenPixels(R.dimen.bottom_nav_height)
         // Offset our expanded panel by the size of the playback bar, as that is shown when
         // we slide up the panel.
         val bars = insets.systemBarInsetsCompat

@@ -41,6 +41,7 @@ import com.google.android.material.transition.MaterialFadeThrough
 import com.leinardi.android.speeddial.SpeedDialActionItem
 import com.leinardi.android.speeddial.SpeedDialView
 import dagger.hilt.android.AndroidEntryPoint
+import org.rivalafk.klyd.R
 import java.lang.reflect.Method
 import javax.inject.Inject
 import kotlin.math.max
@@ -118,6 +119,9 @@ class MainFragment :
             binding.playbackSheet.coordinatorLayoutBehavior as PlaybackBottomSheetBehavior
         playbackSheetBehavior.uiSettings = uiSettings
         playbackSheetBehavior.makeBackgroundDrawable(requireContext())
+        // The bottom navigation is drawn after the playback sheet, so shift only the mini
+        // player up by its height. The navigation fills the space underneath with no gap.
+        binding.playbackBarFragment.translationY = -resources.getDimension(R.dimen.bottom_nav_height)
         val queueSheetBehavior =
             binding.queueSheet.coordinatorLayoutBehavior as QueueBottomSheetBehavior?
         queueSheetBehavior?.uiSettings = uiSettings
