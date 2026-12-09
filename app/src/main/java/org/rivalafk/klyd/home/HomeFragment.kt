@@ -35,6 +35,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.android.material.transition.MaterialSharedAxis
 import dagger.hilt.android.AndroidEntryPoint
@@ -232,7 +233,9 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                 .add(R.id.home_settings_container, SettingsTabFragment(), "settings")
                 .commitNow()
         }
-        binding.homeBottomNav.setOnItemSelectedListener { item ->
+        val bottomNav =
+            requireActivity().findViewById<BottomNavigationView>(R.id.main_bottom_nav) ?: return
+        bottomNav.setOnItemSelectedListener { item ->
             showBottomTab(
                 binding,
                 when (item.itemId) {
