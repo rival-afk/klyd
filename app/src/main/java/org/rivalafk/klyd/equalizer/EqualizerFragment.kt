@@ -127,6 +127,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                         val gain = progressToGain(progress)
                         value.text = formatGain(gain)
                         if (fromUser) {
+                            activateEqualizer()
                             val bands = playbackSettings.equalizerBands
                             bands[index] = gain
                             playbackSettings.equalizerBands = bands
@@ -146,6 +147,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                     max = 12f,
                     unit = getString(R.string.lbl_db),
                 ) { newValue ->
+                    activateEqualizer()
                     seek.progress = gainToProgress(newValue)
                     val bands = playbackSettings.equalizerBands
                     bands[index] = newValue
@@ -185,6 +187,14 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
 
     }
 
+    /** Any EQ adjustment should take effect immediately, not sit behind the enable switch. */
+    private fun activateEqualizer() {
+        if (!playbackSettings.equalizerEnabled) {
+            playbackSettings.equalizerEnabled = true
+            binding?.equalizerSwitch?.isChecked = true
+        }
+    }
+
     private fun bindGain(
         slider: Slider,
         ticker: TextView,
@@ -197,6 +207,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         slider.addOnChangeListener { _, newValue, fromUser ->
             ticker.text = formatGain(newValue)
             if (fromUser) {
+                activateEqualizer()
                 onChange(newValue)
             }
         }
@@ -208,6 +219,7 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                 slider.valueTo,
                 getString(R.string.lbl_db),
             ) { newValue ->
+                activateEqualizer()
                 slider.value = newValue.coerceIn(slider.valueFrom, slider.valueTo)
                 onChange(newValue)
             }

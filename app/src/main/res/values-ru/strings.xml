@@ -413,4 +413,5 @@
     <string name="fmt_year_minutes">%1$d мин в %2$d году</string>
     <string name="fmt_stat_row">%1$s — %2$s</string>
     <string name="fmt_stat_plays">%1$s · %2$d прослушиваний · %3$s</string>
+    <string name="lbl_date_modified">Дата изменения файла</string>
 </resources>

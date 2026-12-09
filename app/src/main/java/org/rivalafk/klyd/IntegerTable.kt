@@ -157,4 +157,6 @@ object IntegerTable {
     const val MUSIC_MODE_EQUALIZER = 0xA12B
     /** Sort.Mode.ByLastPlayed */
     const val SORT_BY_LAST_PLAYED = 0xA12C
+    /** Sort.Mode.ByDateModified */
+    const val SORT_BY_DATE_MODIFIED = 0xA12D
 }

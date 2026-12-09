@@ -18,6 +18,8 @@
 
 package org.rivalafk.klyd.playback.equalizer
 
+import android.util.Log
+
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -78,6 +80,12 @@ constructor() : BaseAudioProcessor() {
             } else {
                 Dsp(config, sampleRate.toFloat(), channels)
             }
+        Log.w(
+            "KlydEq",
+            "rebuild enabled=${config.enabled} neutral=${config.isNeutral()} dsp=${dsp != null} " +
+                "preamp=${config.preampDb} bass=${config.bassDb} treble=${config.trebleDb} " +
+                "bands=${config.bands.joinToString { String.format("%.1f", it) }}",
+        )
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {

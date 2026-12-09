@@ -111,7 +111,7 @@ class FolderPlaylistLibrary private constructor(
                 FolderPlaylist(
                     directory = directory,
                     name = naming.name(directory.name ?: "Unknown", null),
-                    songs = songs,
+                    songs = songs.sortedByDescending { it.modifiedMs },
                     folderCover = folderCovers[directory],
                 )
             }
@@ -137,7 +137,7 @@ class FolderPlaylistLibrary private constructor(
         override val covers: CoverCollection =
             folderCover?.let { CoverCollection.from(listOf(it)) }
                 ?: CoverCollection.fromOrdered(
-                    songs.sortedByDescending { it.addedMs }.take(4).mapNotNull { it.cover },
+                    songs.sortedByDescending { it.modifiedMs }.take(4).mapNotNull { it.cover },
                 )
 
         private val uidValue: Music.UID =

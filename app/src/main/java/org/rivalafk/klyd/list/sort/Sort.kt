@@ -376,6 +376,32 @@ data class Sort(val mode: Mode, val direction: Direction) {
             }
         }
 
+        /** File modification time: newly changed tracks first. */
+        data object ByDateModified : Mode {
+            override val intCode = IntegerTable.SORT_BY_DATE_MODIFIED
+            override val stringRes = R.string.lbl_date_modified
+
+            override fun sortSongs(songs: MutableList<Song>, direction: Direction) {
+                songs.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING -> songs.sortBy { it.modifiedMs }
+                    Direction.DESCENDING -> songs.sortByDescending { it.modifiedMs }
+                }
+            }
+
+            override fun sortAlbums(albums: MutableList<Album>, direction: Direction) {
+                albums.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING ->
+                        albums.sortBy { album -> album.songs.maxOfOrNull { it.modifiedMs } ?: 0L }
+                    Direction.DESCENDING ->
+                        albums.sortByDescending { album ->
+                            album.songs.maxOfOrNull { it.modifiedMs } ?: 0L
+                        }
+                }
+            }
+        }
+
         data object ByLastPlayed : Mode {
             override val intCode = IntegerTable.SORT_BY_LAST_PLAYED
             override val stringRes = R.string.lbl_last_played
@@ -439,6 +465,7 @@ data class Sort(val mode: Mode, val direction: Direction) {
                     ByDisc.intCode -> ByDisc
                     ByTrack.intCode -> ByTrack
                     ByDateAdded.intCode -> ByDateAdded
+                    ByDateModified.intCode -> ByDateModified
                     else -> null
                 }
         }
