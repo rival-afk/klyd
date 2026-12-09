@@ -68,7 +68,8 @@ class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: Attr
     }
 
     override fun getIdealBarHeight(context: Context) =
-        context.getDimenPixels(R.dimen.size_touchable_large)
+        context.getDimenPixels(R.dimen.size_touchable_large) +
+            context.getDimenPixels(R.dimen.bottom_nav_height)
 
     // Hack around issue where the playback sheet will try to intercept nested scrolling events
     // before the queue sheet.

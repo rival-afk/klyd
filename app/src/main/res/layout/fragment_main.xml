@@ -79,11 +79,29 @@
         android:focusable="true"
         app:layout_behavior="org.rivalafk.klyd.playback.PlaybackBottomSheetBehavior">
 
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/playback_bar_fragment"
-            android:name="org.rivalafk.klyd.playback.PlaybackBarFragment"
+        <LinearLayout
+            android:id="@+id/playback_bar_wrapper"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/playback_bar_fragment"
+                android:name="org.rivalafk.klyd.playback.PlaybackBarFragment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/main_bottom_nav"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/colorSurface"
+                app:itemIconTint="?attr/colorControlNormal"
+                app:itemTextColor="?attr/colorControlNormal"
+                app:labelVisibilityMode="labeled"
+                app:menu="@menu/bottom_nav" />
+
+        </LinearLayout>
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playback_panel_fragment"
@@ -149,15 +167,5 @@
 
 
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/main_bottom_nav"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="?attr/colorSurface"
-        app:itemIconTint="?attr/colorControlNormal"
-        app:itemTextColor="?attr/colorControlNormal"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/bottom_nav" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

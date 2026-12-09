@@ -119,9 +119,6 @@ class MainFragment :
             binding.playbackSheet.coordinatorLayoutBehavior as PlaybackBottomSheetBehavior
         playbackSheetBehavior.uiSettings = uiSettings
         playbackSheetBehavior.makeBackgroundDrawable(requireContext())
-        // The bottom navigation is drawn after the playback sheet, so shift only the mini
-        // player up by its height. The navigation fills the space underneath with no gap.
-        binding.playbackBarFragment.translationY = -resources.getDimension(R.dimen.bottom_nav_height)
         val queueSheetBehavior =
             binding.queueSheet.coordinatorLayoutBehavior as QueueBottomSheetBehavior?
         queueSheetBehavior?.uiSettings = uiSettings
