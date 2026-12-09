@@ -400,6 +400,20 @@ data class Sort(val mode: Mode, val direction: Direction) {
                         }
                 }
             }
+
+            override fun sortPlaylists(playlists: MutableList<Playlist>, direction: Direction) {
+                playlists.sortBy { it.name }
+                when (direction) {
+                    Direction.ASCENDING ->
+                        playlists.sortBy { playlist ->
+                            playlist.songs.maxOfOrNull { it.modifiedMs } ?: 0L
+                        }
+                    Direction.DESCENDING ->
+                        playlists.sortByDescending { playlist ->
+                            playlist.songs.maxOfOrNull { it.modifiedMs } ?: 0L
+                        }
+                }
+            }
         }
 
         data object ByLastPlayed : Mode {
