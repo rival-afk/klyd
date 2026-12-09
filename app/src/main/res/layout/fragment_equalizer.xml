@@ -17,7 +17,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:navigationIcon="@drawable/ic_back_24"
-            app:title="@string/lbl_equalizer" />
+            app:title="@string/lbl_sound_settings" />
 
     </org.rivalafk.klyd.ui.CoordinatorAppBarLayout>
 

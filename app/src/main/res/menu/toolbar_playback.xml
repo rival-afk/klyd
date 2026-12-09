@@ -4,6 +4,6 @@
     <item
         android:id="@+id/action_open_equalizer"
         android:icon="@drawable/ic_config_24"
-        android:title="@string/lbl_equalizer"
+        android:title="@string/lbl_sound_settings"
         app:showAsAction="always" />
 </menu>
