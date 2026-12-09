@@ -47,7 +47,7 @@ import org.rivalafk.klyd.BuildConfig
  */
 object CrashReporter {
     /** Change here if the log endpoint path differs on the server. */
-    const val ENDPOINT = "https://log.rival-afk.com/api/logs"
+    const val ENDPOINT = "https://log.rival-afk.com/ingest"
 
     private const val TAG = "KlydCrashReporter"
     private const val REPORT_DIR = "crash-reports"
@@ -227,6 +227,8 @@ object CrashReporter {
             throwable?.stackTraceToString()?.take(MAX_STACK_CHARS).orEmpty()
         val fields = linkedMapOf<String, String>()
         fields["type"] = kind
+        fields["level"] = "error"
+        fields["project"] = "klyd"
         fields["timestamp"] = timestamp
         fields["app_version"] = BuildConfig.VERSION_NAME
         fields["version_code"] = BuildConfig.VERSION_CODE.toString()
