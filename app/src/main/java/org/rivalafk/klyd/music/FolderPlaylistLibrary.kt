@@ -165,7 +165,7 @@ class FolderPlaylistLibrary private constructor(
                 }
                 val songs =
                     deduplicate(
-                        delegate.songs.filter { it.format == Format.MPEG3 && isUnderRoot(it.path) }
+                        delegate.songs.filter { isPlayable(it.format) && isUnderRoot(it.path) }
                     )
                 val covers =
                     songs
@@ -175,6 +175,19 @@ class FolderPlaylistLibrary private constructor(
                             FolderCovers.find(context, directory.components)
                         }
                 FolderPlaylistLibrary(delegate, root, songs, covers)
+            }
+
+        /** MP3, M4A/AAC and Ogg (including Opus/Vorbis) are all playable folder tracks. */
+        private fun isPlayable(format: Format): Boolean =
+            when (format) {
+                is Format.MPEG3,
+                is Format.MPEG4,
+                is Format.AAC,
+                is Format.Ogg,
+                is Format.Opus,
+                is Format.Vorbis,
+                -> true
+                else -> false
             }
 
         private val marksRegex = Regex("\\p{M}+")
