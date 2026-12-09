@@ -145,11 +145,23 @@ class PlaybackPanelFragment :
         }
         binding.playbackArtist.apply {
             isSelected = true
-            setOnClickListener { navigateToCurrentArtist() }
+            setOnClickListener {
+                if (playbackModel.parent.value is Playlist) {
+                    navigateToCurrentPlaylist()
+                } else {
+                    navigateToCurrentArtist()
+                }
+            }
         }
         binding.playbackAlbum?.apply {
             isSelected = true
-            setOnClickListener { navigateToCurrentAlbum() }
+            setOnClickListener {
+                if (playbackModel.parent.value is Playlist) {
+                    navigateToCurrentPlaylist()
+                } else {
+                    navigateToCurrentAlbum()
+                }
+            }
         }
 
         binding.playbackSeekBar?.listener = this
@@ -272,6 +284,7 @@ class PlaybackPanelFragment :
         val context = requireContext()
         binding.playbackToolbar.subtitle =
             parent?.run { name.resolve(context) } ?: context.getString(R.string.lbl_all_songs)
+        playbackModel.song.value?.let(::updateSong)
     }
 
     private fun updatePosition(positionDs: Long) {
@@ -458,6 +471,10 @@ class PlaybackPanelFragment :
 
     private fun navigateToCurrentAlbum() {
         playbackModel.song.value?.let { detailModel.showAlbum(it.album) }
+    }
+
+    private fun navigateToCurrentPlaylist() {
+        (playbackModel.parent.value as? Playlist)?.let(detailModel::showPlaylist)
     }
 
     override fun seek(direction: Direction) {
