@@ -121,17 +121,13 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
             seek.max = BAND_MAX_PROGRESS
             seek.progress = gainToProgress(gains[index])
             value.text = formatGain(gains[index])
+            // VerticalSeekBar handles touches itself, so SeekBar's `fromUser` flag is always
+            // false here. Use the explicit user callback for persistence; this listener only
+            // keeps the numeric label in sync (including programmatic resets).
             seek.setOnSeekBarChangeListener(
                 object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                        val gain = progressToGain(progress)
-                        value.text = formatGain(gain)
-                        if (fromUser) {
-                            activateEqualizer()
-                            val bands = playbackSettings.equalizerBands
-                            bands[index] = gain
-                            playbackSettings.equalizerBands = bands
-                        }
+                        value.text = formatGain(progressToGain(progress))
                     }
 
                     override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
@@ -139,6 +135,14 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                     override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
                 }
             )
+            seek.onUserProgressChanged = { progress ->
+                val gain = progressToGain(progress)
+                value.text = formatGain(gain)
+                activateEqualizer()
+                val bands = playbackSettings.equalizerBands
+                bands[index] = gain
+                playbackSettings.equalizerBands = bands
+            }
             value.setOnClickListener {
                 showValueDialog(
                     title = getString(BAND_LABELS[index]),

@@ -30,6 +30,10 @@ import org.rivalafk.klyd.util.getAttrColorCompat
 /**
  * A SeekBar drawn vertically with a thin track and a round thumb. Touch handling maps the
  * vertical position directly to [progress], so it does not rely on Canvas rotation quirks.
+ *
+ * The view owns touch handling instead of delegating to [android.widget.SeekBar], which means
+ * [android.widget.SeekBar.OnSeekBarChangeListener.onProgressChanged] receives `fromUser = false`
+ * for drags. [onUserProgressChanged] is the explicit user-driven signal consumers must use.
  */
 class VerticalSeekBar
 @JvmOverloads
@@ -42,6 +46,9 @@ constructor(
     private val trackWidth = 3f * density
     private val thumbRadius = 7f * density
     private val edgeInset = thumbRadius + 2f * density
+
+    /** Fired only for touch input, never for programmatic [progress] assignments. */
+    var onUserProgressChanged: ((Int) -> Unit)? = null
 
     private val trackPaint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -116,6 +123,8 @@ constructor(
             return
         }
         val fraction = ((bottom - y) / (bottom - top)).coerceIn(0f, 1f)
-        progress = (fraction * max).roundToInt()
+        val newProgress = (fraction * max).roundToInt()
+        progress = newProgress
+        onUserProgressChanged?.invoke(newProgress)
     }
 }
