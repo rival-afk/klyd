@@ -20,6 +20,7 @@ package org.rivalafk.klyd.music
 
 import android.content.Context
 import android.media.MediaScannerConnection
+import java.io.File as JFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -383,19 +384,54 @@ constructor(
         }
     }
 
-    /** Force a MediaStore rescan of the fixed Music root before reading the library. */
+    /**
+     * Scan only files that are physically present in Music but missing from MediaStore. A full
+     * rescan of the whole tree on every launch made the song list appear far too slowly.
+     */
     private suspend fun syncMediaStore() =
         withContext(Dispatchers.IO) {
-            val done = CountDownLatch(1)
             try {
+                val known = HashSet<String>()
+                context.contentResolver.query(
+                    android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    arrayOf(android.provider.MediaStore.Audio.Media.DATA),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val index =
+                        cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.DATA)
+                    while (cursor.moveToNext()) cursor.getString(index)?.let(known::add)
+                }
+                val extensions =
+                    setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav")
+                val missing = mutableListOf<String>()
+                fun walk(directory: JFile) {
+                    val children = directory.listFiles() ?: return
+                    for (child in children) {
+                        if (child.isDirectory) {
+                            walk(child)
+                        } else if (
+                            child.isFile &&
+                            child.extension.lowercase() in extensions &&
+                            child.path !in known
+                        ) {
+                            missing.add(child.path)
+                        }
+                    }
+                }
+                walk(JFile("/storage/emulated/0/Music"))
+                if (missing.isEmpty()) return@withContext
+                L.d("Scanning ${missing.size} unindexed audio files")
+                val done = CountDownLatch(missing.size)
                 MediaScannerConnection.scanFile(
                     context,
-                    arrayOf("/storage/emulated/0/Music"),
+                    missing.toTypedArray(),
                     null,
                 ) { _, _ -> done.countDown() }
-                done.await(30, TimeUnit.SECONDS)
+                done.await(12, TimeUnit.SECONDS)
             } catch (e: Exception) {
-                L.w("MediaStore rescan failed: ${e.message}")
+                L.w("MediaStore sync skipped: ${e.message}")
             }
         }
 

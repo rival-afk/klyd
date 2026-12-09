@@ -47,6 +47,13 @@
             android:layout_marginTop="@dimen/spacing_small"
             android:text="@string/lbl_downloads" />
 
+        <LinearLayout
+            android:id="@+id/download_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_medium"
+            android:orientation="vertical" />
+
         <TextView
             android:id="@+id/download_status"
             android:layout_width="match_parent"

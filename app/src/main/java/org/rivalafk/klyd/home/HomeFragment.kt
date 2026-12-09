@@ -241,6 +241,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         bottomNav.layoutParams.height = resources.getDimensionPixelSize(R.dimen.bottom_nav_height)
         bottomNav.setOnApplyWindowInsetsListener { _, insets -> insets }
         bottomNav.setOnItemSelectedListener { item ->
+            homeModel.bottomTabId = item.itemId
             showBottomTab(
                 binding,
                 when (item.itemId) {
@@ -251,12 +252,22 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
             )
             true
         }
+        bottomNav.selectedItemId = homeModel.bottomTabId
+        showBottomTab(
+            binding,
+            when (homeModel.bottomTabId) {
+                R.id.nav_downloads -> BottomTab.DOWNLOADS
+                R.id.nav_settings -> BottomTab.SETTINGS
+                else -> BottomTab.MUSIC
+            },
+        )
     }
 
     private fun showBottomTab(binding: FragmentHomeBinding, tab: BottomTab) {
         binding.homePager.isVisible = tab == BottomTab.MUSIC
         binding.homeDownloadsContainer.isVisible = tab == BottomTab.DOWNLOADS
         binding.homeSettingsContainer.isVisible = tab == BottomTab.SETTINGS
+        binding.homeTabs.isVisible = tab == BottomTab.MUSIC && homeModel.currentTabTypes.size > 1
         if (tab == BottomTab.MUSIC) {
             updateIndexerState(musicModel.indexingState.value)
         } else {
@@ -292,6 +303,14 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                 NamedTabStrategy(homeModel.currentTabTypes),
             )
             .attach()
+        showBottomTab(
+            binding,
+            when (homeModel.bottomTabId) {
+                R.id.nav_downloads -> BottomTab.DOWNLOADS
+                R.id.nav_settings -> BottomTab.SETTINGS
+                else -> BottomTab.MUSIC
+            },
+        )
     }
 
     private fun updateCurrentTab(tabType: MusicType) {

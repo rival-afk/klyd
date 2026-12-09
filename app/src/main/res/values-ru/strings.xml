@@ -420,4 +420,6 @@
     <string name="lbl_settings">Настройки</string>
     <string name="lbl_ytd_hint">Вставьте ссылку YouTube для загрузки аудио</string>
     <string name="lbl_ytd_coming">Интеграция загрузки с YouTube в разработке</string>
+    <string name="lbl_ytd_queued">В очереди YTD: %d</string>
+    <string name="lbl_remove">Удалить</string>
 </resources>

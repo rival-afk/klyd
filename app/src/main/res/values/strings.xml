@@ -559,4 +559,6 @@
     <string name="lbl_settings">Settings</string>
     <string name="lbl_ytd_hint">Paste a YouTube link to download audio</string>
     <string name="lbl_ytd_coming">YouTube download integration is in progress</string>
+    <string name="lbl_ytd_queued">%d link(s) queued for YTD</string>
+    <string name="lbl_remove">Remove</string>
 </resources>

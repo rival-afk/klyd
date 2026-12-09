@@ -167,8 +167,8 @@ class AlbumListFragment :
         val binding = requireBinding()
         binding.homeRecycler.isInvisible = empty
         binding.homeNoMusic.isInvisible = !empty
-        binding.homeNoMusicAction.isVisible =
-            indexingState == null || (empty && indexingState is IndexingState.Completed)
+        // Music is always loaded from the fixed root; no source-picker action.
+        binding.homeNoMusicAction.isVisible = false
     }
 
     private fun updateSelection(selection: List<Music>) {

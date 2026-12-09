@@ -129,6 +129,9 @@ constructor(
      * A list of [MusicType] corresponding to the current [Tab] configuration, excluding invisible
      * [Tab]s.
      */
+    /** Remember the bottom navigation tab across navigation to settings/about. */
+    var bottomTabId: Int = R.id.nav_music
+
     var currentTabTypes = homeGenerator.tabs()
         private set
 
