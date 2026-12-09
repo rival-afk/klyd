@@ -151,9 +151,6 @@ constructor(
     val showOuter: Event<Outer>
         field = MutableEvent<Outer>()
 
-    val chooseMusicLocations: Event<Unit>
-        field = MutableEvent<Unit>()
-
     init {
         homeGenerator.attach()
     }
@@ -263,9 +260,6 @@ constructor(
         _isFastScrolling.value = isFastScrolling
     }
 
-    fun startChooseMusicLocations() {
-        chooseMusicLocations.put(Unit)
-    }
 
     fun showSettings() {
         showOuter.put(Outer.Settings)

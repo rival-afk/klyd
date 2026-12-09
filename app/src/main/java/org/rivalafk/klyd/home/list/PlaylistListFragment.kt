@@ -160,7 +160,7 @@ class PlaylistListFragment :
             binding.homeNoMusicAction.isVisible =
                 indexingState == null || (empty && indexingState is IndexingState.Completed)
             binding.homeNoMusicAction.text = getString(R.string.set_locations)
-            binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
+            binding.homeNoMusicAction.isVisible = false
         }
     }
 

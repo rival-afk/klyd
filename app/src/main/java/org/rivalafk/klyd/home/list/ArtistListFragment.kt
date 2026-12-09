@@ -83,7 +83,7 @@ class ArtistListFragment :
         }
         binding.homeNoMusicMsg.text = getString(R.string.lng_empty_artists)
 
-        binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
+        binding.homeNoMusicAction.isVisible = false
 
         collectImmediately(homeModel.artistList, ::updateArtists)
         collectImmediately(homeModel.empty, musicModel.indexingState, ::updateNoMusicIndicator)

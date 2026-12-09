@@ -82,7 +82,7 @@ class GenreListFragment :
         }
         binding.homeNoMusicMsg.text = getString(R.string.lng_empty_genres)
 
-        binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
+        binding.homeNoMusicAction.isVisible = false
 
         collectImmediately(homeModel.genreList, ::updateGenres)
         collectImmediately(homeModel.empty, musicModel.indexingState, ::updateNoMusicIndicator)

@@ -83,7 +83,7 @@ class AlbumListFragment :
         }
         binding.homeNoMusicMsg.text = getString(R.string.lng_empty_albums)
 
-        binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
+        binding.homeNoMusicAction.isVisible = false
 
         collectImmediately(homeModel.albumList, ::updateAlbums)
         collectImmediately(homeModel.empty, musicModel.indexingState, ::updateNoMusicIndicator)
