@@ -235,6 +235,11 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         }
         val bottomNav =
             requireActivity().findViewById<BottomNavigationView>(R.id.main_bottom_nav) ?: return
+        // The sheet already accounts for system insets. Material's default listener would add
+        // the gesture nav bar again as bottom padding, leaving a large empty area under the tabs.
+        bottomNav.minimumHeight = 0
+        bottomNav.layoutParams.height = resources.getDimensionPixelSize(R.dimen.bottom_nav_height)
+        bottomNav.setOnApplyWindowInsetsListener { _, insets -> insets }
         bottomNav.setOnItemSelectedListener { item ->
             showBottomTab(
                 binding,
