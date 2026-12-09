@@ -155,13 +155,7 @@ class PlaybackPanelFragment :
         }
         binding.playbackAlbum?.apply {
             isSelected = true
-            setOnClickListener {
-                if (playbackModel.parent.value is Playlist) {
-                    navigateToCurrentPlaylist()
-                } else {
-                    navigateToCurrentAlbum()
-                }
-            }
+            setOnClickListener { navigateToCurrentPlaylist() }
         }
 
         binding.playbackSeekBar?.listener = this
@@ -272,10 +266,10 @@ class PlaybackPanelFragment :
         val context = requireContext()
         L.d("Updating song display: $song")
         binding.playbackSong.text = song.name.resolve(context)
-        // Prefer the current folder playlist over the album when one is playing.
-        val playlistName = (playbackModel.parent.value as? Playlist)?.name?.resolve(context)
-        binding.playbackArtist.text = playlistName ?: song.artists.resolveNames(context)
-        binding.playbackAlbum?.text = playlistName ?: song.album.name.resolve(context)
+        binding.playbackArtist.text = song.artists.resolveNames(context)
+        val playlist = playbackModel.parent.value as? Playlist
+        binding.playbackAlbum?.text = playlist?.name?.resolve(context).orEmpty()
+        binding.playbackAlbum?.visibility = if (playlist != null) View.VISIBLE else View.GONE
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
     }
 
@@ -462,15 +456,11 @@ class PlaybackPanelFragment :
     }
 
     private fun navigateToCurrentSong() {
-        playbackModel.song.value?.let(detailModel::showAlbum)
+        playbackModel.song.value?.let(detailModel::showSong)
     }
 
     private fun navigateToCurrentArtist() {
         playbackModel.song.value?.let(detailModel::showArtist)
-    }
-
-    private fun navigateToCurrentAlbum() {
-        playbackModel.song.value?.let { detailModel.showAlbum(it.album) }
     }
 
     private fun navigateToCurrentPlaylist() {
