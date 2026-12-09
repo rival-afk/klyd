@@ -18,8 +18,6 @@
 
 package org.rivalafk.klyd.playback.equalizer
 
-import android.util.Log
-
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -66,7 +64,6 @@ constructor() : BaseAudioProcessor() {
     @Volatile private var dsp: Dsp? = null
     private var sampleRate = 44100
     private var channels = 2
-    private var debugLogged = false
 
     /** Push a new configuration from the UI thread. Safe to call during playback. */
     fun update(newConfig: EqualizerConfig) {
@@ -75,19 +72,12 @@ constructor() : BaseAudioProcessor() {
     }
 
     private fun rebuild() {
-        debugLogged = false
         dsp =
             if (config.isNeutral()) {
                 null
             } else {
                 Dsp(config, sampleRate.toFloat(), channels)
             }
-        Log.w(
-            "KlydEq",
-            "rebuild enabled=${config.enabled} neutral=${config.isNeutral()} dsp=${dsp != null} " +
-                "preamp=${config.preampDb} bass=${config.bassDb} treble=${config.trebleDb} " +
-                "bands=${config.bands.joinToString { String.format("%.1f", it) }}",
-        )
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -118,28 +108,13 @@ constructor() : BaseAudioProcessor() {
             buffer.put(inputBuffer.slice())
         } else {
             var frame = 0
-            var inSum = 0.0
-            var outSum = 0.0
             for (i in pos until limit step 2) {
                 val sample = inputBuffer.getLeShort(i).toFloat() / 32768f
                 val processed = active.process(frame % channels, sample)
                 buffer.putLeShort(
                     processed.coerceIn(-1f, 1f).times(32767f).toInt().toShort()
                 )
-                if (!debugLogged) {
-                    inSum += sample.toDouble() * sample
-                    outSum += processed.toDouble() * processed
-                }
                 frame++
-            }
-            if (!debugLogged && (limit - pos) / 2 > 0) {
-                debugLogged = true
-                val count = (limit - pos) / 2
-                Log.w(
-                    "KlydEq",
-                    "rms in=${sqrt(inSum / count)} out=${sqrt(outSum / count)} " +
-                        "frames=$count channels=$channels",
-                )
             }
         }
         inputBuffer.position(limit)
