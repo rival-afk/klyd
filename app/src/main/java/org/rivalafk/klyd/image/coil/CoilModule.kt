@@ -18,8 +18,10 @@
  
 package org.rivalafk.klyd.image.coil
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import coil3.ImageLoader
+import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.transitionFactory
 import dagger.Module
@@ -46,6 +48,13 @@ class CoilModule {
         stackFetcherFactory: StackCompositionFetcher.Factory,
     ) =
         ImageLoader.Builder(context)
+            // Covers are monochrome and decoded small (RGB_565); a hard cap keeps the app
+            // well below the old ~25% of heap default instead of growing with the library.
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizeBytes(8L * 1024 * 1024)
+                    .build()
+            }
             .components {
                 add(coverKeyer)
                 add(coverFactory)
@@ -61,4 +70,17 @@ class CoilModule {
             // Not downloading anything, so no disk-caching
             .diskCachePolicy(CachePolicy.DISABLED)
             .build()
+            .also { loader ->
+                context.registerComponentCallbacks(
+                    object : ComponentCallbacks2 {
+                        override fun onConfigurationChanged(newConfig: android.content.res.Configuration) = Unit
+                        override fun onLowMemory() = Unit
+                        override fun onTrimMemory(level: Int) {
+                            if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+                                loader.memoryCache?.clear()
+                            }
+                        }
+                    },
+                )
+            }
 }

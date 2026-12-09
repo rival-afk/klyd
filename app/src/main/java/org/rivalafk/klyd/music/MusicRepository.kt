@@ -19,8 +19,11 @@
 package org.rivalafk.klyd.music
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -380,6 +383,22 @@ constructor(
         }
     }
 
+    /** Force a MediaStore rescan of the fixed Music root before reading the library. */
+    private suspend fun syncMediaStore() =
+        withContext(Dispatchers.IO) {
+            val done = CountDownLatch(1)
+            try {
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf("/storage/emulated/0/Music"),
+                    null,
+                ) { _, _ -> done.countDown() }
+                done.await(30, TimeUnit.SECONDS)
+            } catch (e: Exception) {
+                L.w("MediaStore rescan failed: ${e.message}")
+            }
+        }
+
     private suspend fun indexImpl(withCache: Boolean) {
         L.d("Index requested, initializing")
         // Obtain configuration information
@@ -399,6 +418,10 @@ constructor(
         L.d("Cache: $cache")
         val covers = settingCovers.mutate(context, newRevision)
         L.d("Covers: $covers")
+        // Files copied straight into Music (e.g. via MTP/shell) are not in MediaStore, so a
+        // plain query would miss them even after a restart. Ask the system scanner to walk the
+        // whole tree first; it has storage access even under scoped storage.
+        syncMediaStore()
         // Klyd always reads from the fixed /storage/emulated/0/Music root.
         val fs =
             MediaStore.from(
@@ -406,7 +429,8 @@ constructor(
                 MediaStore.Query(
                     mode = MediaStore.FilterMode.INCLUDE,
                     filtered = emptyList(),
-                    excludeNonMusic = true,
+                    // Ogg/Opus/Vorbis files are frequently flagged is_music=0 by other apps.
+                    excludeNonMusic = false,
                     root = MusicRoot,
                 ),
             )

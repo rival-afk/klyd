@@ -96,7 +96,7 @@ abstract class CoverCompositionFetcher(
         val options =
             BitmapFactory.Options().apply {
                 inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inPreferredConfig = Bitmap.Config.RGB_565
             }
         return cover.open()?.use { BitmapFactory.decodeStream(it, null, options) }
     }
