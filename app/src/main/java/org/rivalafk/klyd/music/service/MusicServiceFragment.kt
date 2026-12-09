@@ -91,8 +91,10 @@ constructor(
 
     fun start() {
         if (musicRepository.indexingState == null) {
-            L.d("Requesting index")
-            musicRepository.requestIndex(true)
+            L.d("Requesting full rescan on startup")
+            // Re-read the Music folders on every fresh process so files added while the app was
+            // closed appear in their folder playlists immediately.
+            musicRepository.requestIndex(false)
         }
     }
 

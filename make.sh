@@ -18,6 +18,13 @@ fi
 
 cd "$(dirname "$0")"
 
+if ! gh auth status >/dev/null 2>&1; then
+    echo "gh is not authenticated on this host; cannot publish the release." >&2
+    exit 1
+fi
+# Make git use the same gh credentials for pushing the version bump.
+gh auth setup-git >/dev/null 2>&1 || true
+
 GRADLE_FILE="app/build.gradle"
 CURRENT_VERSION="$(grep -m1 'versionName "' "$GRADLE_FILE" | sed -E 's/.*versionName "([^"]+)".*/\1/')"
 CURRENT_CODE="$(grep -m1 'versionCode ' "$GRADLE_FILE" | sed -E 's/.*versionCode ([0-9]+).*/\1/')"
@@ -61,11 +68,6 @@ if [[ -n "$PREV_TAG" ]]; then
     NOTES="$(git log --pretty=format:'- %s' "$PREV_TAG"..HEAD)"
 else
     NOTES="$(git log --pretty=format:'- %s' -10)"
-fi
-
-if ! gh auth status >/dev/null 2>&1; then
-    echo "gh is not authenticated on this host; cannot publish the release." >&2
-    exit 1
 fi
 
 echo "Publishing v$NEW_VERSION..."
