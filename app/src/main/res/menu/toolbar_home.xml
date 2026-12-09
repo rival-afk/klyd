@@ -13,20 +13,4 @@
         android:icon="@drawable/ic_sort_24"
         android:title="@string/lbl_sort"
         app:showAsAction="ifRoom" />
-
-    <item
-        android:id="@+id/action_settings"
-        android:title="@string/set_root_title"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_listening_stats"
-        android:icon="@drawable/ic_stats_24"
-        android:title="@string/lbl_listening_stats"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_about"
-        android:title="@string/lbl_about"
-        app:showAsAction="never" />
 </menu>

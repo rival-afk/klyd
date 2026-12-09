@@ -42,6 +42,7 @@ import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentHomeBinding
 import org.rivalafk.klyd.detail.DetailViewModel
 import org.rivalafk.klyd.detail.Show
+import org.rivalafk.klyd.download.DownloadsFragment
 import org.rivalafk.klyd.equalizer.EqualizerFragment
 import org.rivalafk.klyd.home.list.AlbumListFragment
 import org.rivalafk.klyd.home.list.ArtistListFragment
@@ -106,6 +107,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onBindingCreated(binding: FragmentHomeBinding, savedInstanceState: Bundle?) {
         super.onBindingCreated(binding, savedInstanceState)
+        setupBottomNav(binding, savedInstanceState)
 
         // Have to set up the permission launcher before the view is shown
         storagePermissionLauncher =
@@ -194,21 +196,6 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                 findNavController().navigateSafe(HomeFragmentDirections.search())
                 true
             }
-            R.id.action_settings -> {
-                L.d("Navigating to preferences")
-                homeModel.showSettings()
-                true
-            }
-            R.id.action_about -> {
-                L.d("Navigating to about")
-                homeModel.showAbout()
-                true
-            }
-            R.id.action_listening_stats -> {
-                L.d("Navigating to listening statistics")
-                homeModel.showListeningStats()
-                true
-            }
 
             // Handle sort menu
             R.id.action_sort -> {
@@ -232,6 +219,44 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
             }
         }
     }
+
+    /** Music / YTD downloads / settings are now top-level destinations in the bottom bar. */
+    private fun setupBottomNav(
+        binding: FragmentHomeBinding,
+        savedInstanceState: Bundle?,
+    ) {
+        if (savedInstanceState == null) {
+            childFragmentManager
+                .beginTransaction()
+                .add(R.id.home_downloads_container, DownloadsFragment(), "downloads")
+                .add(R.id.home_settings_container, SettingsTabFragment(), "settings")
+                .commitNow()
+        }
+        binding.homeBottomNav.setOnItemSelectedListener { item ->
+            showBottomTab(
+                binding,
+                when (item.itemId) {
+                    R.id.nav_downloads -> BottomTab.DOWNLOADS
+                    R.id.nav_settings -> BottomTab.SETTINGS
+                    else -> BottomTab.MUSIC
+                },
+            )
+            true
+        }
+    }
+
+    private fun showBottomTab(binding: FragmentHomeBinding, tab: BottomTab) {
+        binding.homePager.isVisible = tab == BottomTab.MUSIC
+        binding.homeDownloadsContainer.isVisible = tab == BottomTab.DOWNLOADS
+        binding.homeSettingsContainer.isVisible = tab == BottomTab.SETTINGS
+        if (tab == BottomTab.MUSIC) {
+            updateIndexerState(musicModel.indexingState)
+        } else {
+            binding.homeIndexingContainer.isVisible = false
+        }
+    }
+
+    private enum class BottomTab { MUSIC, DOWNLOADS, SETTINGS }
 
     private fun setupPager(binding: FragmentHomeBinding) {
         binding.homePager.adapter =
