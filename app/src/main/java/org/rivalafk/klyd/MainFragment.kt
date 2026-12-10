@@ -309,6 +309,11 @@ class MainFragment :
         val playbackOutRatio = 1 - min(playbackRatio * 2, 1f)
         val playbackInRatio = max(playbackRatio - 0.5f, 0f) * 2
 
+        // The bottom navigation lives in the sheet's peek area. Once the player rises it would
+        // float over the cover art, so fade it out with the mini player instead.
+        binding.mainBottomNav.alpha = playbackOutRatio
+        binding.mainBottomNav.isInvisible = playbackOutRatio <= 0f
+
         val playbackMaxXScaleDelta = maxScaleXDistance / binding.playbackSheet.width
         val playbackEdgeRatio = max(playbackRatio - 0.9f, 0f) / 0.1f
         val playbackBackRatio =
