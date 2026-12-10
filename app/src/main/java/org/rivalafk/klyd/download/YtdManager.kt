@@ -9,6 +9,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.os.Environment
 import android.provider.MediaStore
+import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
@@ -72,7 +73,12 @@ object YtdManager {
         loadEntries()
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { YoutubeDL.getInstance().init(appContext!!) }
+                withContext(Dispatchers.IO) {
+                    // FFmpeg ships as a zipped runtime; it must be unpacked before yt-dlp runs
+                    // audio post-processing, otherwise --extract-audio fails.
+                    FFmpeg.getInstance().init(appContext!!)
+                    YoutubeDL.getInstance().init(appContext!!)
+                }
                 ready = true
                 _state.update {
                     it.copy(
