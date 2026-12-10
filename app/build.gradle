@@ -95,6 +95,8 @@ android {
 
     packagingOptions {
         jniLibs {
+            // youtubedl-android extracts its bundled Python/ffmpeg ZIPs at runtime.
+            useLegacyPackaging = true
             excludes += ['**/kotlin/**', '**/okhttp3/**']
             // These are ZIP archives with a .so suffix, not ELF objects.
             doNotStrip '**/libpython.zip.so'
