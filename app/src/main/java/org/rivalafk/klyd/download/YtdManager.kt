@@ -161,13 +161,7 @@ object YtdManager {
                         .addOption("-o", output.absolutePath)
                 YoutubeDL.getInstance().execute(request, url) { _, _, line ->
                     if (line.contains("Download") || line.contains("Extract")) {
-                        upsert(
-                            entry.copy(
-                                status = "Загрузка…",
-                                progress = 45,
-                                title = line.trim().take(120),
-                            ),
-                        )
+                        upsert(entry.copy(status = "Загружается…", progress = 45))
                     }
                 }
                 val file =
@@ -204,7 +198,7 @@ object YtdManager {
                 upsert(entry.copy(status = "Готово", progress = 100, title = name))
             } catch (e: Exception) {
                 L.e(e, "yt-dlp download failed")
-                upsert(entry.copy(status = "Ошибка", error = e.message ?: "Неизвестная ошибка"))
+                upsert(entry.copy(status = "Ошибка", error = friendlyError(e)))
             }
         }
     }
@@ -270,6 +264,19 @@ object YtdManager {
             .substringBefore("&")
             .ifBlank { url.substringAfterLast('/') }
             .take(80)
+
+    private fun friendlyError(e: Exception): String {
+        val text = e.message.orEmpty()
+        return when {
+            text.contains("ffmpeg", true) -> "не удалось подготовить аудио"
+            text.contains("403", true) || text.contains("Unsupported URL", true) ->
+                "ссылка недоступна"
+            text.contains("404", true) -> "видео не найдено"
+            text.contains("network", true) || text.contains("Unable to download", true) ->
+                "проверьте соединение"
+            else -> "попробуйте другую ссылку"
+        }
+    }
 
     private val illegalChars = Regex("[/\\\\:*?\"<>|]")
 }

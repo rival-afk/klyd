@@ -18,33 +18,6 @@
             android:text="@string/lbl_downloads"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/download_ytd_info"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/download_update"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:paddingStart="@dimen/spacing_small"
-                android:paddingEnd="@dimen/spacing_small"
-                android:text="@string/lbl_ytd_update"
-                app:icon="@drawable/ic_download_24" />
-
-        </LinearLayout>
-
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/download_url_layout"
             android:layout_width="match_parent"

@@ -348,7 +348,8 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
 
 
     private fun updateIndexerState(state: IndexingState?) {
-        val binding = requireBinding()
+        // Navigation callbacks can arrive while the fragment is only CREATED.
+        val binding = binding ?: return
         when (state) {
             is IndexingState.Completed -> {
                 binding.homeIndexingContainer.isInvisible = state.error == null

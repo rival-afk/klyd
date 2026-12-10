@@ -33,13 +33,6 @@ class DownloadsFragment : ViewBindingFragment<FragmentDownloadsBinding>() {
                 false
             }
         }
-        binding.downloadUpdate.setOnClickListener { YtdManager.autoUpdate(force = true) }
-
-        collectImmediately(YtdManager.state) { state ->
-            binding.downloadYtdInfo.text =
-                if (state.updating) state.message else "${state.version} · ${state.message}"
-            binding.downloadUpdate.isEnabled = !state.updating
-        }
         collectImmediately(YtdManager.entries, ::renderEntries)
     }
 
