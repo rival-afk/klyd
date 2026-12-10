@@ -422,4 +422,7 @@
     <string name="lbl_ytd_coming">Интеграция загрузки с YouTube в разработке</string>
     <string name="lbl_ytd_queued">В очереди YTD: %d</string>
     <string name="lbl_remove">Удалить</string>
+    <string name="lbl_ytd_update">Обновить yt-dlp</string>
+    <string name="lbl_ytd_start">Загрузить</string>
+    <string name="lbl_ytd_started">Загрузка началась</string>
 </resources>

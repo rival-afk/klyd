@@ -561,4 +561,7 @@
     <string name="lbl_ytd_coming">YouTube download integration is in progress</string>
     <string name="lbl_ytd_queued">%d link(s) queued for YTD</string>
     <string name="lbl_remove">Remove</string>
+    <string name="lbl_ytd_update">Update yt-dlp</string>
+    <string name="lbl_ytd_start">Download</string>
+    <string name="lbl_ytd_started">Download started</string>
 </resources>

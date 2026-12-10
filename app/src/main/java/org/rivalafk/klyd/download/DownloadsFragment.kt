@@ -8,91 +8,70 @@ package org.rivalafk.klyd.download
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import dagger.hilt.android.AndroidEntryPoint
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentDownloadsBinding
+import org.rivalafk.klyd.databinding.ItemYtdDownloadBinding
 import org.rivalafk.klyd.ui.ViewBindingFragment
+import org.rivalafk.klyd.util.collectImmediately
 
-/**
- * The download tab. URLs are persisted locally; the YTD backend that performs the actual
- * extraction is hooked up through [enqueue], so this screen stays usable while it is wired.
- */
+/** The download tab, powered by yt-dlp with automatic in-app binary updates. */
 @AndroidEntryPoint
 class DownloadsFragment : ViewBindingFragment<FragmentDownloadsBinding>() {
-    private val prefs by lazy {
-        requireContext().getSharedPreferences("klyd_downloads", android.content.Context.MODE_PRIVATE)
-    }
-
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentDownloadsBinding.inflate(inflater)
 
     override fun onBindingCreated(binding: FragmentDownloadsBinding, savedInstanceState: Bundle?) {
-        binding.downloadStart.setOnClickListener {
-            val url = binding.downloadUrlInput.text?.toString()?.trim().orEmpty()
-            if (url.isEmpty()) {
-                binding.downloadUrlInput.error = getString(R.string.lbl_ytd_hint)
-                return@setOnClickListener
+        binding.downloadStart.setOnClickListener { submit(binding) }
+        binding.downloadUrlInput.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
+                submit(binding)
+                true
+            } else {
+                false
             }
-            enqueue(url)
-            binding.downloadUrlInput.text?.clear()
-            render(binding)
-            Toast.makeText(requireContext(), getString(R.string.lbl_ytd_coming), Toast.LENGTH_SHORT).show()
         }
-        render(binding)
+        binding.downloadUpdate.setOnClickListener { YtdManager.autoUpdate(force = true) }
+
+        collectImmediately(YtdManager.state) { state ->
+            binding.downloadYtdInfo.text =
+                if (state.updating) state.message else "${state.version} · ${state.message}"
+            binding.downloadUpdate.isEnabled = !state.updating
+        }
+        collectImmediately(YtdManager.entries, ::renderEntries)
     }
 
-    private fun enqueue(url: String) {
-        val current = prefs.getStringSet(KEY_URLS, emptySet()).orEmpty().toMutableSet()
-        current.add(url)
-        prefs.edit().putStringSet(KEY_URLS, current).apply()
+    private fun submit(binding: FragmentDownloadsBinding) {
+        val url = binding.downloadUrlInput.text?.toString()?.trim().orEmpty()
+        if (url.isEmpty()) {
+            binding.downloadUrlLayout.error = getString(R.string.lbl_ytd_hint)
+            return
+        }
+        binding.downloadUrlLayout.error = null
+        YtdManager.download(url)
+        binding.downloadUrlInput.text?.clear()
+        Toast.makeText(requireContext(), getString(R.string.lbl_ytd_started), Toast.LENGTH_SHORT)
+            .show()
     }
 
-    private fun render(binding: FragmentDownloadsBinding) {
+    private fun renderEntries(entries: List<YtdManager.Entry>) {
+        val binding = requireBinding()
         val list = binding.downloadList
         list.removeAllViews()
-        val urls = prefs.getStringSet(KEY_URLS, emptySet()).orEmpty().sorted()
-        binding.downloadStatus.text =
-            if (urls.isEmpty()) {
-                getString(R.string.lbl_ytd_coming)
-            } else {
-                getString(R.string.lbl_ytd_queued, urls.size)
-            }
-        for (url in urls) {
-            val row = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    )
-            }
-            val label =
-                TextView(requireContext()).apply {
-                    text = url
-                    layoutParams =
-                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        for (entry in entries) {
+            val item = ItemYtdDownloadBinding.inflate(layoutInflater, list, false)
+            item.ytdTitle.text = entry.title
+            item.ytdStatus.text =
+                if (entry.error.isNullOrBlank()) {
+                    entry.status
+                } else {
+                    "${entry.status}: ${entry.error}"
                 }
-            val remove =
-                Button(requireContext()).apply {
-                    text = getString(R.string.lbl_remove)
-                    setOnClickListener {
-                        val current = prefs.getStringSet(KEY_URLS, emptySet()).orEmpty().toMutableSet()
-                        current.remove(url)
-                        prefs.edit().putStringSet(KEY_URLS, current).apply()
-                        render(binding)
-                    }
-                }
-            row.addView(label)
-            row.addView(remove)
-            list.addView(row)
+            item.ytdProgress.progress = entry.progress
+            item.ytdRemove.setOnClickListener { YtdManager.remove(entry.url) }
+            list.addView(item.root)
         }
-    }
-
-    private companion object {
-        const val KEY_URLS = "urls"
     }
 }

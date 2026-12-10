@@ -7,7 +7,6 @@ package org.rivalafk.klyd.download
 
 import android.content.ContentValues
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.os.Environment
 import android.provider.MediaStore
 import com.yausername.youtubedl_android.YoutubeDL
@@ -195,7 +194,6 @@ object YtdManager {
                     val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
                     ctx.contentResolver.update(uri, done, null, null)
                 }
-                MediaScannerConnection.scanFile(ctx, arrayOf(name), arrayOf("audio/mpeg"), null)
                 file.delete()
                 upsert(entry.copy(status = "Готово", progress = 100, title = name))
             } catch (e: Exception) {
