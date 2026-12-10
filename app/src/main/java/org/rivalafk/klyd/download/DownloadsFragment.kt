@@ -10,16 +10,24 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentDownloadsBinding
 import org.rivalafk.klyd.databinding.ItemYtdDownloadBinding
+import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.ui.ViewBindingFragment
+import org.rivalafk.musikr.tag.Name
 import org.rivalafk.klyd.util.collectImmediately
 
 /** The download tab, powered by yt-dlp with automatic in-app binary updates. */
 @AndroidEntryPoint
 class DownloadsFragment : ViewBindingFragment<FragmentDownloadsBinding>() {
+    @Inject lateinit var musicRepository: MusicRepository
+
+    private var playlistNames = emptyList<String>()
+
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentDownloadsBinding.inflate(inflater)
 
@@ -43,9 +51,24 @@ class DownloadsFragment : ViewBindingFragment<FragmentDownloadsBinding>() {
             return
         }
         binding.downloadUrlLayout.error = null
-        YtdManager.download(url)
-        binding.downloadUrlInput.text?.clear()
-        Toast.makeText(requireContext(), getString(R.string.lbl_ytd_started), Toast.LENGTH_SHORT)
+        playlistNames =
+            musicRepository.library?.playlists?.map { playlist ->
+                (playlist.name as? Name.Known)?.raw ?: playlist.name.toString()
+            }?.sorted().orEmpty()
+        if (playlistNames.isEmpty()) {
+            Toast.makeText(requireContext(), getString(R.string.lbl_ytd_no_playlist), Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.lbl_ytd_pick_playlist)
+            .setItems(playlistNames.toTypedArray()) { _, which ->
+                YtdManager.download(url, playlistNames[which])
+                binding.downloadUrlInput.text?.clear()
+                Toast.makeText(requireContext(), getString(R.string.lbl_ytd_started), Toast.LENGTH_SHORT)
+                    .show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 

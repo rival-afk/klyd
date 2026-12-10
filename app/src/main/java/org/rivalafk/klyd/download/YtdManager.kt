@@ -41,6 +41,7 @@ object YtdManager {
         val status: String,
         val progress: Int,
         val error: String? = null,
+        val playlist: String = "",
     )
 
     data class State(
@@ -137,9 +138,17 @@ object YtdManager {
         }
     }
 
-    fun download(url: String) {
+    fun download(url: String, playlist: String) {
         val ctx = appContext ?: return
-        val entry = Entry(url = url, title = shortTitle(url), status = "В очереди", progress = 0)
+        val folder = sanitizeFolder(playlist)
+        val entry =
+            Entry(
+                url = url,
+                title = shortTitle(url),
+                status = "В очереди",
+                progress = 0,
+                playlist = folder,
+            )
         upsert(entry)
         scope.launch {
             if (!ready) {
@@ -156,6 +165,8 @@ object YtdManager {
                         .addOption("--extract-audio")
                         .addOption("--audio-format", "mp3")
                         .addOption("--audio-quality", "192K")
+                        .addOption("--embed-thumbnail")
+                        .addOption("--add-metadata")
                         .addOption("--no-playlist")
                         .addOption("--no-mtime")
                         .addOption("-o", output.absolutePath)
@@ -177,7 +188,7 @@ object YtdManager {
                         put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
                         put(
                             MediaStore.Audio.Media.RELATIVE_PATH,
-                            "${Environment.DIRECTORY_MUSIC}/Klyd",
+                            "${Environment.DIRECTORY_MUSIC}/$folder",
                         )
                         put(MediaStore.Audio.Media.IS_PENDING, 1)
                     }
@@ -229,6 +240,7 @@ object YtdManager {
                         status = obj.optString("status", "В очереди"),
                         progress = obj.optInt("progress"),
                         error = obj.optString("error").ifBlank { null },
+                        playlist = obj.optString("playlist"),
                     )
                 }
         } catch (_: Exception) {
@@ -248,6 +260,7 @@ object YtdManager {
                             put("status", entry.status)
                             put("progress", entry.progress)
                             put("error", entry.error.orEmpty())
+                            put("playlist", entry.playlist)
                         },
                     )
                 }
@@ -256,6 +269,11 @@ object YtdManager {
             .edit()
             .putString(KEY_ENTRIES, array.toString())
             .apply()
+    }
+
+    private fun sanitizeFolder(name: String): String {
+        val clean = name.replace(illegalChars, "_").trim().trim('.').take(80)
+        return clean.ifBlank { "Загрузки" }
     }
 
     private fun shortTitle(url: String) =

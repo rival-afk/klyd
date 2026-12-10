@@ -19,11 +19,15 @@
 package org.rivalafk.klyd.music
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore as AndroidMediaStore
+import java.io.File as JFile
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -404,6 +408,54 @@ constructor(
         }
     }
 
+    /**
+     * Files copied via MTP/shell are invisible to MediaStore. Scan only those missing files so
+     * playlists stay correct without a slow full-tree rescan on every launch.
+     */
+    private suspend fun syncMediaStore() =
+        withContext(Dispatchers.IO) {
+            try {
+                val known = HashSet<String>()
+                context.contentResolver.query(
+                    AndroidMediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    arrayOf(AndroidMediaStore.Audio.Media.DATA),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val idx = cursor.getColumnIndexOrThrow(AndroidMediaStore.Audio.Media.DATA)
+                    while (cursor.moveToNext()) cursor.getString(idx)?.let(known::add)
+                }
+                val extensions =
+                    setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav")
+                val missing = mutableListOf<String>()
+                fun walk(dir: JFile) {
+                    val children = dir.listFiles() ?: return
+                    for (child in children) {
+                        if (child.isDirectory) walk(child)
+                        else if (
+                            child.isFile &&
+                            child.extension.lowercase() in extensions &&
+                            child.path !in known
+                        ) {
+                            missing.add(child.path)
+                            if (missing.size >= 200) return
+                        }
+                    }
+                }
+                walk(JFile("/storage/emulated/0/Music"))
+                if (missing.isEmpty()) return@withContext
+                L.d("Scanning ${missing.size} unindexed audio files")
+                val done = CountDownLatch(missing.size)
+                MediaScannerConnection.scanFile(context, missing.toTypedArray(), null) { _, _ ->
+                    done.countDown()
+                }
+                done.await(8, TimeUnit.SECONDS)
+            } catch (e: Exception) {
+                L.w("MediaStore sync skipped: ${e.message}")
+            }
+        }
+
     private suspend fun indexImpl(withCache: Boolean) {
         L.d("Index requested, initializing")
         // Obtain configuration information
@@ -423,6 +475,7 @@ constructor(
         L.d("Cache: $cache")
         val covers = settingCovers.mutate(context, newRevision)
         L.d("Covers: $covers")
+        syncMediaStore()
         // Klyd always reads from the fixed /storage/emulated/0/Music root.
         val fs =
             MediaStore.from(

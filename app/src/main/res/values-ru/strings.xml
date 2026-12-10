@@ -425,4 +425,6 @@
     <string name="lbl_ytd_update">Обновить yt-dlp</string>
     <string name="lbl_ytd_start">Загрузить</string>
     <string name="lbl_ytd_started">Загрузка началась</string>
+    <string name="lbl_ytd_pick_playlist">Сохранить в плейлист</string>
+    <string name="lbl_ytd_no_playlist">Сначала создайте плейлист</string>
 </resources>
