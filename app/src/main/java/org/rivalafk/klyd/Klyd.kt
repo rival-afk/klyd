@@ -25,12 +25,14 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import org.rivalafk.klyd.account.AccountManager
 import org.rivalafk.klyd.download.YtdManager
 import org.rivalafk.klyd.home.HomeSettings
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.ListeningStats
 import org.rivalafk.klyd.playback.PlaybackSettings
+import org.rivalafk.klyd.sync.SyncManager
 import org.rivalafk.klyd.ui.UISettings
 import org.rivalafk.klyd.util.CopyleftNoticeTree
 import org.rivalafk.klyd.util.CrashReporter
@@ -64,6 +66,10 @@ class Klyd : Application() {
         }
         // ERROR/ASSERT logs are uploaded in both debug and release builds.
         Timber.plant(RemoteErrorTree())
+
+        // Optional rival account and device-to-device sync.
+        AccountManager.init(this)
+        SyncManager.init(this)
 
         // Bundle yt-dlp and check for a newer stable build in the background.
         YtdManager.init(this)
