@@ -27,9 +27,12 @@
 
     <queries />
 
+    <uses-permission android:name="android.permission.GET_ACCOUNTS" />
+
     <application
         android:name=".Klyd"
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:fullBackupContent="@xml/backup_descriptor"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
