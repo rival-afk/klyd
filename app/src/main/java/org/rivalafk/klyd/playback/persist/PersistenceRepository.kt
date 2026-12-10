@@ -19,6 +19,7 @@
 package org.rivalafk.klyd.playback.persist
 
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.state.PlaybackStateManager
 import org.rivalafk.musikr.MusicParent
@@ -84,6 +85,9 @@ constructor(
             playbackStateDao.nukeState()
             queueDao.nukeHeap()
             queueDao.nukeShuffledMapping()
+        } catch (e: CancellationException) {
+            // A reindex can cancel the persistence coroutine; this is not an error.
+            return false
         } catch (e: Exception) {
             L.e("Unable to clear previous state")
             L.e(e.stackTraceToString())
