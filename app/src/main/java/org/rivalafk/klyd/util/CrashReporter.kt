@@ -25,6 +25,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -82,16 +83,28 @@ object CrashReporter {
     private fun installUncaughtHandler() {
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            report(
-                kind = "crash",
-                throwable = throwable,
-                message = "Uncaught exception on thread ${thread.name}",
-                extras = mapOf("thread" to thread.name),
-            )
-            val handler = previousHandler
-            if (handler != null) {
-                handler.uncaughtException(thread, throwable)
-            } else {
+            // Save first, upload only after the next launch. The process can be killed at any
+            // moment after this handler returns, so an in-flight HTTP request is unreliable.
+            try {
+                report(
+                    kind = "crash",
+                    throwable = throwable,
+                    message = "Uncaught exception on thread ${thread.name}",
+                    extras = mapOf("thread" to thread.name),
+                    deferUpload = true,
+                )
+            } catch (_: Throwable) {
+                saveFallback("crash", thread.name, throwable)
+            }
+            try {
+                val handler = previousHandler
+                if (handler != null) {
+                    handler.uncaughtException(thread, throwable)
+                } else {
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                    exitProcess(1)
+                }
+            } catch (_: Throwable) {
                 android.os.Process.killProcess(android.os.Process.myPid())
                 exitProcess(1)
             }
@@ -155,6 +168,7 @@ object CrashReporter {
                             throwable = null,
                             message = "UI thread unresponsive for ${ANR_TIMEOUT_MS}ms",
                             extras = mapOf("threads" to traces),
+                            deferUpload = true,
                         )
                         Thread.sleep(ANR_CHECK_MS)
                     } else {
@@ -179,6 +193,7 @@ object CrashReporter {
         throwable: Throwable?,
         message: String?,
         extras: Map<String, String> = emptyMap(),
+        deferUpload: Boolean = false,
     ) {
         val ctx = context ?: return
         if (reportCount.incrementAndGet() > MAX_REPORTS_PER_SESSION) return
@@ -202,9 +217,36 @@ object CrashReporter {
         val file = File(dir, "log-${now}-${reportCount.get()}.json")
         try {
             file.writeText(payload)
-            executor.execute { upload(file) }
+            if (!deferUpload) executor.execute { upload(file) }
         } catch (_: Exception) {
-            // Disk is full or read-only; there is nothing useful we can do here.
+            saveFallback(kind, message.orEmpty(), throwable)
+        }
+    }
+
+    /**
+     * Low-allocation, synchronous last-chance writer used when the regular path fails inside an
+     * uncaught-exception handler (for example on a StackOverflowError or a full disk).
+     */
+    private fun saveFallback(kind: String, info: String, throwable: Throwable?) {
+        val ctx = context ?: return
+        try {
+            val dir = File(ctx.filesDir, REPORT_DIR)
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, "fallback-${System.currentTimeMillis()}-${reportCount.incrementAndGet()}.json")
+            val stack = StringBuilder()
+            try {
+                throwable?.stackTrace?.take(40)?.forEach { stack.append(it).append('\n') }
+            } catch (_: Throwable) {
+                // Even stack traversal can fail in extreme cases.
+            }
+            val json =
+                "{\"type\":\"$kind\",\"level\":\"error\",\"project\":\"klyd\"," +
+                    "\"timestamp\":\"${System.currentTimeMillis()}\"," +
+                    "\"app_version\":\"${BuildConfig.VERSION_NAME}\"," +
+                    "\"message\":\"$info\",\"stacktrace\":\"${stack}\"}"
+            FileOutputStream(file).use { it.write(json.toByteArray()) }
+        } catch (_: Throwable) {
+            // Nothing left to try.
         }
     }
 
@@ -288,7 +330,12 @@ object CrashReporter {
 
     fun onProcessTerminated() {
         if (!cleanExit) {
-            report(kind = "unexpected_exit", throwable = null, message = "Process terminated unexpectedly")
+            report(
+                kind = "unexpected_exit",
+                throwable = null,
+                message = "Process terminated unexpectedly",
+                deferUpload = true,
+            )
         }
     }
 }
