@@ -46,3 +46,9 @@
 -keep class com.fasterxml.jackson.** { *; }
 -dontwarn com.yausername.**
 -dontwarn com.fasterxml.jackson.**
+
+# Apache Commons Compress (used by youtubedl-android) registers classes reflectively.
+-keep class org.apache.commons.compress.** { *; }
+-keep class org.apache.commons.io.** { *; }
+-dontwarn org.apache.commons.compress.**
+-dontwarn org.apache.commons.io.**

@@ -204,11 +204,19 @@ object CrashReporter {
         if (now - last < DEDUPE_WINDOW_MS) return
         dedupe[signature] = now
 
+        // Put the context into the message itself: rlog's list/tail only show the message, not
+        // the extra JSON fields, so version/device/screen must be visible right there.
+        val contextInfo =
+            "v${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE}) | " +
+                "${Build.MANUFACTURER} ${Build.MODEL} | API ${Build.VERSION.SDK_INT} | " +
+                "screen=${foregroundActivity ?: "none"}"
+        val cause = throwable?.let { "${it.javaClass.simpleName}: ${it.message}" }
+        val detailedMessage = listOfNotNull(message, contextInfo, cause).joinToString(" | ")
         val payload =
             buildJson(
                 kind = kind,
                 now = now,
-                message = message,
+                message = detailedMessage,
                 throwable = throwable,
                 extras = extras,
             )
@@ -239,11 +247,21 @@ object CrashReporter {
             } catch (_: Throwable) {
                 // Even stack traversal can fail in extreme cases.
             }
+            val contextInfo =
+                "v${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE}) | " +
+                    "${Build.MANUFACTURER} ${Build.MODEL} | API ${Build.VERSION.SDK_INT} | " +
+                    "screen=${foregroundActivity ?: "none"}"
+            val safeInfo = "$info | $contextInfo".replace("\n", " ").replace("\"", "'")
+            val safeStack = stack.toString().replace("\n", "\\n").replace("\"", "'")
             val json =
                 "{\"type\":\"$kind\",\"level\":\"error\",\"project\":\"klyd\"," +
                     "\"timestamp\":\"${System.currentTimeMillis()}\"," +
                     "\"app_version\":\"${BuildConfig.VERSION_NAME}\"," +
-                    "\"message\":\"$info\",\"stacktrace\":\"${stack}\"}"
+                    "\"version_code\":\"${BuildConfig.VERSION_CODE}\"," +
+                    "\"device\":\"${Build.MANUFACTURER} ${Build.MODEL}\"," +
+                    "\"android\":\"API ${Build.VERSION.SDK_INT}\"," +
+                    "\"foreground_activity\":\"${foregroundActivity.orEmpty()}\"," +
+                    "\"message\":\"$safeInfo\",\"stacktrace\":\"$safeStack\"}"
             FileOutputStream(file).use { it.write(json.toByteArray()) }
         } catch (_: Throwable) {
             // Nothing left to try.
