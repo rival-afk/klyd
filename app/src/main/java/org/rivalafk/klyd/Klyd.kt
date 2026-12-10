@@ -25,6 +25,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import org.rivalafk.klyd.download.YtdManager
 import org.rivalafk.klyd.home.HomeSettings
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
@@ -63,6 +64,9 @@ class Klyd : Application() {
         }
         // ERROR/ASSERT logs are uploaded in both debug and release builds.
         Timber.plant(RemoteErrorTree())
+
+        // Bundle yt-dlp and check for a newer stable build in the background.
+        YtdManager.init(this)
 
         LastPlayed.init(this)
         ListeningStats.init(this)

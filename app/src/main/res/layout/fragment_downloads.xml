@@ -12,24 +12,46 @@
         android:padding="@dimen/spacing_medium">
 
         <TextView
+            android:id="@+id/download_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/lbl_downloads"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
-            android:text="@string/lbl_ytd_hint"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/download_ytd_info"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_update"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingStart="@dimen/spacing_small"
+                android:paddingEnd="@dimen/spacing_small"
+                android:text="@string/lbl_ytd_update"
+                app:icon="@drawable/ic_download_24" />
+
+        </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/download_url_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_medium"
-            android:hint="@string/lbl_ytd_hint">
+            android:hint="@string/lbl_ytd_hint"
+            app:boxBackgroundMode="outline">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/download_url_input"
@@ -42,10 +64,12 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/download_start"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
-            android:text="@string/lbl_downloads" />
+            android:text="@string/lbl_ytd_start"
+            app:icon="@drawable/ic_download_24" />
 
         <LinearLayout
             android:id="@+id/download_list"
@@ -53,14 +77,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_medium"
             android:orientation="vertical" />
-
-        <TextView
-            android:id="@+id/download_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:text="@string/lbl_ytd_coming"
-            android:textAppearance="?attr/textAppearanceBodySmall" />
 
     </LinearLayout>
 

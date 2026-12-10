@@ -167,6 +167,12 @@ dependencies {
     // Media
     implementation "androidx.media:media:1.8.0"
 
+    // YouTube audio extraction. yt-dlp + Python are bundled in native libs and can be
+    // updated at runtime without publishing a new Klyd release.
+    def ytdlp_version = "0.18.1"
+    implementation "io.github.junkfood02.youtubedl-android:library:$ytdlp_version"
+    implementation "io.github.junkfood02.youtubedl-android:ffmpeg:$ytdlp_version"
+
     // Android Auto
     implementation "androidx.car.app:app:1.7.0"
 
