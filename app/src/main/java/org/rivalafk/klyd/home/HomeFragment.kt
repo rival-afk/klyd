@@ -242,14 +242,24 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         bottomNav.setOnApplyWindowInsetsListener { _, insets -> insets }
         bottomNav.setOnItemSelectedListener { item ->
             homeModel.bottomTabId = item.itemId
-            showBottomTab(
-                binding,
+            val tab =
                 when (item.itemId) {
                     R.id.nav_downloads -> BottomTab.DOWNLOADS
                     R.id.nav_settings -> BottomTab.SETTINGS
                     else -> BottomTab.MUSIC
-                },
-            )
+                }
+            // The nav bar belongs to the activity, so it stays clickable while a detail screen
+            // has replaced this fragment's view. Return home first; onBindingCreated then
+            // applies the saved tab to the fresh view.
+            if (
+                view == null ||
+                !isAdded ||
+                findNavController().currentDestination?.id != R.id.home_fragment
+            ) {
+                findNavController().popBackStack(R.id.home_fragment, false)
+                return@setOnItemSelectedListener true
+            }
+            showBottomTab(binding, tab)
             true
         }
         bottomNav.selectedItemId = homeModel.bottomTabId
