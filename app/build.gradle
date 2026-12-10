@@ -96,6 +96,9 @@ android {
     packagingOptions {
         jniLibs {
             excludes += ['**/kotlin/**', '**/okhttp3/**']
+            // These are ZIP archives with a .so suffix, not ELF objects.
+            doNotStrip '**/libpython.zip.so'
+            doNotStrip '**/libffmpeg.zip.so'
         }
         resources {
             excludes += ['DebugProbesKt.bin', 'kotlin-tooling-metadata.json', '**/kotlin/**', '**/okhttp3/**', 'META-INF/*.version']

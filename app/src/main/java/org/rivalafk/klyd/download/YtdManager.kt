@@ -82,7 +82,7 @@ object YtdManager {
                 }
                 autoUpdate()
             } catch (e: Exception) {
-                L.e(e) { "Failed to initialize yt-dlp" }
+                L.e(e, "Failed to initialize yt-dlp")
                 _state.update { it.copy(message = "Ошибка запуска yt-dlp: ${e.message}") }
             }
         }
@@ -123,7 +123,7 @@ object YtdManager {
                     )
                 }
             } catch (e: Exception) {
-                L.e(e) { "yt-dlp update failed" }
+                L.e(e, "yt-dlp update failed")
                 _state.update {
                     it.copy(updating = false, message = "Не удалось обновить yt-dlp: ${e.message}")
                 }
@@ -197,7 +197,7 @@ object YtdManager {
                 file.delete()
                 upsert(entry.copy(status = "Готово", progress = 100, title = name))
             } catch (e: Exception) {
-                L.e(e) { "yt-dlp download failed" }
+                L.e(e, "yt-dlp download failed")
                 upsert(entry.copy(status = "Ошибка", error = e.message ?: "Неизвестная ошибка"))
             }
         }
