@@ -13,4 +13,10 @@
         android:icon="@drawable/ic_sort_24"
         android:title="@string/lbl_sort"
         app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_account"
+        android:icon="@drawable/ic_account_24"
+        android:title="@string/lbl_account"
+        app:showAsAction="ifRoom" />
 </menu>

@@ -301,10 +301,12 @@ object SyncManager {
         object : DataChannel.Observer {
             override fun onBufferedAmountChange(previousAmount: Long) = Unit
             override fun onStateChange() {
-                if (dataChannel?.state() == DataChannel.State.OPEN && !initiator) {
-                    sendText("""{"type":"request","files":[]}""")
-                } else if (dataChannel?.state() == DataChannel.State.OPEN && initiator) {
-                    sendText(localState.toString())
+                if (dataChannel?.state() != DataChannel.State.OPEN) return
+                if (initiator) {
+                    val msg = JSONObject().put("type", "manifest")
+                    val files = localState.optJSONArray("files") ?: JSONArray()
+                    msg.put("files", files)
+                    sendText(msg.toString())
                 }
             }
             override fun onMessage(buffer: DataChannel.Buffer) {
@@ -319,6 +321,21 @@ object SyncManager {
         if (text.startsWith("{")) {
             val json = try { JSONObject(text) } catch (_: Exception) { return }
             when (json.optString("type")) {
+                "manifest" -> {
+                    val mine = HashSet<String>()
+                    val localFiles = localState.optJSONArray("files") ?: JSONArray()
+                    for (i in 0 until localFiles.length()) {
+                        mine.add(localFiles.getJSONObject(i).optString("name"))
+                    }
+                    val wanted = JSONArray()
+                    val remote = json.optJSONArray("files") ?: JSONArray()
+                    for (i in 0 until remote.length()) {
+                        val file = remote.getJSONObject(i)
+                        if (file.optString("name") !in mine) wanted.put(file)
+                    }
+                    val request = JSONObject().put("type", "request").put("files", wanted)
+                    sendText(request.toString())
+                }
                 "request" -> scope.launch { sendFiles(json.optJSONArray("files") ?: JSONArray()) }
                 "file-start" -> {
                     incomingName = json.optString("name")
