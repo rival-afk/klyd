@@ -38,8 +38,17 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.android.material.transition.MaterialSharedAxis
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.rivalafk.klyd.R
+import org.rivalafk.klyd.account.AccountManager
+import org.rivalafk.klyd.databinding.DialogAccountBinding
 import org.rivalafk.klyd.databinding.FragmentHomeBinding
 import org.rivalafk.klyd.detail.DetailViewModel
 import org.rivalafk.klyd.detail.Show
@@ -52,6 +61,8 @@ import org.rivalafk.klyd.home.list.PlaylistListFragment
 import org.rivalafk.klyd.home.list.SongListFragment
 import org.rivalafk.klyd.home.tabs.NamedTabStrategy
 import org.rivalafk.klyd.home.tabs.Tab
+import org.rivalafk.klyd.music.MusicRepository
+import org.rivalafk.klyd.sync.SyncManager
 import org.rivalafk.klyd.list.ListViewModel
 import org.rivalafk.klyd.list.SelectionFragment
 import org.rivalafk.klyd.list.menu.Menu
@@ -65,6 +76,8 @@ import org.rivalafk.klyd.playback.PlaybackViewModel
 import org.rivalafk.klyd.ui.FadingToolbarOffsetListener
 import org.rivalafk.klyd.util.collect
 import org.rivalafk.klyd.util.collectImmediately
+import org.json.JSONArray
+import org.json.JSONObject
 import org.rivalafk.klyd.util.dampen
 import org.rivalafk.klyd.util.navigateSafe
 import org.rivalafk.klyd.util.safeLaunch
@@ -83,6 +96,8 @@ import timber.log.Timber as L
  */
 @AndroidEntryPoint
 class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
+    @Inject lateinit var musicRepository: MusicRepository
+
     override val listModel: ListViewModel by activityViewModels()
     override val musicModel: MusicViewModel by activityViewModels()
     override val playbackModel: PlaybackViewModel by activityViewModels()
@@ -134,6 +149,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         )
         binding.homeNormalToolbar.apply {
             setOnMenuItemClickListener(this@HomeFragment)
+        collectImmediately(AccountManager.user, ::updateAccountAvatar)
             MenuCompat.setGroupDividerEnabled(menu, true)
         }
 
@@ -192,6 +208,11 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
 
         return when (item.itemId) {
             // Handle main actions (Search, Settings, About)
+            R.id.action_account -> {
+                showAccountDialog()
+                true
+            }
+
             R.id.action_search -> {
                 L.d("Navigating to search")
                 findNavController().navigateSafe(HomeFragmentDirections.search())
@@ -283,6 +304,82 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         } else {
             binding.homeIndexingContainer.isVisible = false
         }
+    }
+
+    private fun updateAccountAvatar(user: AccountManager.User?) {
+        val button = binding?.homeNormalToolbar?.getMenuButton(R.id.action_account) ?: return
+        if (user == null) {
+            button.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_account_24)
+            return
+        }
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint().apply {
+            color = 0xFF2A2A2A.toInt()
+            isAntiAlias = true
+        }
+        canvas.drawCircle(48f, 48f, 48f, paint)
+        paint.color = 0xFFFFFFFF.toInt()
+        paint.textSize = 52f
+        paint.textAlign = Paint.Align.CENTER
+        canvas.drawText(user.name.take(1).uppercase(), 48f, 66f, paint)
+        button.icon = android.graphics.drawable.BitmapDrawable(resources, bitmap)
+    }
+
+    private fun showAccountDialog() {
+        val user = AccountManager.user.value
+        if (user == null) {
+            val dialogBinding = DialogAccountBinding.inflate(layoutInflater)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.lbl_account_login)
+                .setView(dialogBinding.root)
+                .setPositiveButton(R.string.lbl_account_login) { _, _ ->
+                    val name = dialogBinding.accountUsername.text?.toString().orEmpty()
+                    val password = dialogBinding.accountPassword.text?.toString().orEmpty()
+                    lifecycleScope.launch {
+                        val result = AccountManager.login(name, password)
+                        if (result.isFailure) {
+                            android.widget.Toast.makeText(
+                                requireContext(),
+                                result.exceptionOrNull()?.message ?: "Ошибка входа",
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            startSync()
+                        }
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        } else {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(user.name)
+                .setItems(
+                    arrayOf(getString(R.string.lbl_account_sync), getString(R.string.lbl_account_logout)),
+                ) { _, which ->
+                    if (which == 0) startSync() else AccountManager.logout()
+                }
+                .show()
+        }
+    }
+
+    private fun startSync() {
+        val user = AccountManager.user.value ?: return
+        val state = JSONObject().put("updatedAt", System.currentTimeMillis())
+        val files = JSONArray()
+        musicRepository.library?.playlists?.forEach { playlist ->
+            val folder = (playlist.name as? org.rivalafk.musikr.tag.Name.Known)?.raw ?: "Music"
+            playlist.songs.forEach { song ->
+                files.put(JSONObject().put("playlist", folder).put("name", song.name.raw))
+            }
+        }
+        state.put("files", files)
+        SyncManager.start(user.cookie, state)
+        android.widget.Toast.makeText(
+            requireContext(),
+            R.string.lbl_account_sync,
+            android.widget.Toast.LENGTH_SHORT,
+        ).show()
     }
 
     private enum class BottomTab { MUSIC, DOWNLOADS, SETTINGS }
