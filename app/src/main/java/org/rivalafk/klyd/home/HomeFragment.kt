@@ -46,6 +46,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.account.AccountManager
 import org.rivalafk.klyd.databinding.DialogAccountBinding

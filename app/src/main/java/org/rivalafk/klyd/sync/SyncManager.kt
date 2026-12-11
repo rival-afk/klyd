@@ -16,6 +16,7 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,7 @@ import org.webrtc.MediaConstraints
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.SessionDescription
+import org.webrtc.SdpObserver
 import timber.log.Timber as L
 
 /** Device-to-device library synchronisation with server-side orchestration only. */
@@ -245,7 +247,6 @@ object SyncManager {
                         channel.registerObserver(channelObserver)
                     }
                     override fun onRenegotiationNeeded() = Unit
-                    override fun onAddTrack(receiver: org.webrtc.RtpReceiver?, streams: Array<out org.webrtc.MediaStream>?) = Unit
                 },
             )
         peerConnection = pc
@@ -439,11 +440,11 @@ object SyncManager {
 
     private fun encode(value: String) = java.net.URLEncoder.encode(value, "UTF-8")
 
-    private open class SimpleSdpObserver : PeerConnection.SdpObserver {
-        override fun onCreateSuccess(sdp: SessionDescription?) = Unit
+    private open class SimpleSdpObserver : SdpObserver {
+        override fun onCreateSuccess(sdp: SessionDescription) = Unit
         override fun onSetSuccess() = Unit
-        override fun onCreateFailure(error: String?) = Unit
-        override fun onSetFailure(error: String?) = Unit
+        override fun onCreateFailure(error: String) = Unit
+        override fun onSetFailure(error: String) = Unit
     }
 
     // Avoids a blocking call on the signalling thread while still running file IO off-main.
