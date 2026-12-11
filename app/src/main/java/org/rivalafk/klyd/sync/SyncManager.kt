@@ -40,7 +40,7 @@ import timber.log.Timber as L
 
 /** Device-to-device library synchronisation with server-side orchestration only. */
 object SyncManager {
-    private const val SIGNAL_URL = "ws://46.183.21.121:8791/ws"
+    private const val SIGNAL_URL = "wss://nolejje.rival-afk.com:8443/klyd/ws"
     private const val PREFS = "klyd_sync"
 
     data class Peer(val id: String, val name: String, val state: JSONObject)
