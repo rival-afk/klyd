@@ -16,8 +16,8 @@ android {
 
     defaultConfig {
         applicationId namespace
-        versionName "1.4.25"
-        versionCode 39
+        versionName "1.4.26"
+        versionCode 40
 
         minSdk min_sdk
         // randomly flickers between deprecated and required depending on what mood my gradle is in
