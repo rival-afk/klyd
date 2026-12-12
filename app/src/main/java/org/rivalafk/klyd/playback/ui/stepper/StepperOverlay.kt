@@ -248,8 +248,8 @@ class StepperOverlay(context: Context, attrs: AttributeSet?) :
 
         val direction =
             when {
-                tapX < width * 0.5 -> Direction.BACKWARDS
-                tapX > width * 0.5 -> Direction.FORWARDS
+                tapX < width * CENTER_LIKE_FRACTION -> Direction.BACKWARDS
+                tapX > width * (1f - CENTER_LIKE_FRACTION) -> Direction.FORWARDS
                 else -> {
                     likeListener?.invoke()
                     return true
@@ -296,5 +296,6 @@ class StepperOverlay(context: Context, attrs: AttributeSet?) :
 
     private companion object {
         private const val EXIT_DELAY_MS = 500L
+        private const val CENTER_LIKE_FRACTION = 0.30f
     }
 }

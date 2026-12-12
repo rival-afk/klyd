@@ -378,7 +378,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         SyncManager.start(user.cookie, state)
         android.widget.Toast.makeText(
             requireContext(),
-            R.string.lbl_account_sync,
+            R.string.lng_syncing,
             android.widget.Toast.LENGTH_SHORT,
         ).show()
     }
