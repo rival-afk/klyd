@@ -64,6 +64,9 @@ class StepperOverlay(context: Context, attrs: AttributeSet?) :
 
     var listener: Listener? = null
 
+    /** Called when the centre of the cover is double-tapped (fast-seek uses the two halves). */
+    var likeListener: (() -> Unit)? = null
+
     private val alphaSpring = Effect.FAST
 
     private var leftOverlayState: OverlayState = OverlayState.Invisible
@@ -247,8 +250,10 @@ class StepperOverlay(context: Context, attrs: AttributeSet?) :
             when {
                 tapX < width * 0.5 -> Direction.BACKWARDS
                 tapX > width * 0.5 -> Direction.FORWARDS
-                // dont care
-                else -> return false
+                else -> {
+                    likeListener?.invoke()
+                    return true
+                }
             }
 
         // a bit duplicated but already the generic `enter`/`exit` logic

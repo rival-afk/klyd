@@ -76,6 +76,8 @@ class Klyd : Application() {
 
         LastPlayed.init(this)
         ListeningStats.init(this)
+        ReactionState.init(this)
+        ReactionLog.init(this)
 
         // Migrate any settings that may have changed in an app update.
         imageSettings.migrate()

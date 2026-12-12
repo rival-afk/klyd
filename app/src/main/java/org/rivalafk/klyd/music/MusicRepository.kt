@@ -32,8 +32,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.rivalafk.klyd.image.covers.SettingCovers
@@ -277,6 +281,14 @@ constructor(
             true,
             mediaObserver,
         )
+
+        // Reactions only change the two virtual playlists; no reindex is needed.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            ReactionState.state.drop(1).collect {
+                val current = library ?: return@collect
+                emitLibrary(ReactionPlaylistLibrary.refresh(current))
+            }
+        }
     }
 
     @Volatile override var library: MutableLibrary? = null
@@ -497,7 +509,10 @@ constructor(
         val result = Musikr.new(context, config).run(::emitIndexingProgress)
         L.d("Index finished in ${System.currentTimeMillis() - start}ms")
         // Convert each direct subdirectory of Music into a playlist.
-        val library = FolderPlaylistLibrary.create(context, result.library, MusicRoot)
+        val library =
+            ReactionPlaylistLibrary.wrap(
+                FolderPlaylistLibrary.create(context, result.library, MusicRoot),
+            )
         // Music loading completed, update the revision right now so we re-use this work
         // later.
         L.d("Revisioning from $currentRevision -> $newRevision")

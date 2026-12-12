@@ -18,6 +18,7 @@
  
 package org.rivalafk.klyd.playback.ui.swiper
 
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import org.rivalafk.klyd.databinding.ItemCoverBinding
@@ -34,13 +35,15 @@ import org.rivalafk.musikr.Song
  * @param listener The [StepperOverlay.Listener] that step gesture events will be forwarded to
  * @author rival-afk (rival-afk)
  */
-class CoverPagerAdapter(private val listener: StepperOverlay.Listener) :
-    FlexibleListAdapter<Song, CoverViewHolder>(CoverViewHolder.DIFF_CALLBACK) {
+class CoverPagerAdapter(
+    private val listener: StepperOverlay.Listener,
+    private val onLike: (Song) -> Boolean,
+) : FlexibleListAdapter<Song, CoverViewHolder>(CoverViewHolder.DIFF_CALLBACK) {
 
     override fun onCreateViewHolder(parent: ViewGroup, pos: Int) = CoverViewHolder.from(parent)
 
     override fun onBindViewHolder(viewHolder: CoverViewHolder, pos: Int) {
-        viewHolder.bind(currentList[pos], listener)
+        viewHolder.bind(currentList[pos], listener, onLike)
     }
 }
 
@@ -57,9 +60,39 @@ class CoverViewHolder private constructor(private val binding: ItemCoverBinding)
      * @param song The new [Song] to bind.
      * @param listener An [StepperOverlay.Listener] to bind fast seek interactions to.
      */
-    fun bind(song: Song, listener: StepperOverlay.Listener) {
+    fun bind(song: Song, listener: StepperOverlay.Listener, onLike: (Song) -> Boolean) {
         binding.cover.bind(song)
         binding.coverFastSeekOverlay.listener = listener
+        binding.coverFastSeekOverlay.likeListener = {
+            if (onLike(song)) animateHeart()
+        }
+        binding.coverLikeHeart.visibility = View.GONE
+        binding.coverLikeHeart.alpha = 0f
+    }
+
+    private fun animateHeart() {
+        val heart = binding.coverLikeHeart
+        heart.animate().cancel()
+        heart.visibility = View.VISIBLE
+        heart.alpha = 0f
+        heart.scaleX = 0.4f
+        heart.scaleY = 0.4f
+        heart
+            .animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(140L)
+            .withEndAction {
+                heart
+                    .animate()
+                    .alpha(0f)
+                    .setStartDelay(420L)
+                    .setDuration(260L)
+                    .withEndAction { heart.visibility = View.GONE }
+                    .start()
+            }
+            .start()
     }
 
     companion object {
