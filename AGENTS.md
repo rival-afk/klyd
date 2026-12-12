@@ -28,5 +28,7 @@
 
 - Never use `input keyevent 26` to wake the screen; use `input keyevent 224`.
 - Do not use `rsh phone` for testing. It is infrastructure, not a device under test.
-- Keep the `rsh phone` sshd log bounded; `/data/adb/service.d/ssh-log-limit.sh`
-  truncates `/data/adb/ssh/sshd.log` when it exceeds 10 MB.
+- Keep the `rsh phone` sshd log bounded. `~/.ssh/rc` for `u0_a165` truncates
+  `/data/adb/ssh/sshd.log` to the last 1 MB when it exceeds 10 MB, so the limit
+  is enforced on every login; `/data/adb/service.d/ssh-log-limit.sh` enforces
+  the same limit continuously after boot.
