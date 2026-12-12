@@ -109,7 +109,10 @@ object LyricsRepository {
                 getJsonArray("https://lrclib.net/api/search?${searchParams.joinToString("&")}")
             if (array != null) {
                 for (i in 0 until array.length()) {
-                    array.optJSONObject(i)?.let(candidates::add)
+                    val candidate = array.optJSONObject(i) ?: continue
+                    if (candidateMatches(candidate, title)) {
+                        candidates += candidate
+                    }
                 }
             }
         }
@@ -138,6 +141,14 @@ object LyricsRepository {
             }
         }
         return null
+    }
+
+    private fun candidateMatches(candidate: JSONObject, title: String): Boolean {
+        val wantedTitle = normalize(cleanTitle(title))
+        if (wantedTitle.isEmpty()) return true
+        val candidateTitle = normalize(candidate.optString("trackName"))
+        return candidateTitle.isNotEmpty() &&
+            (candidateTitle.contains(wantedTitle) || wantedTitle.contains(candidateTitle))
     }
 
     private fun candidateScore(
@@ -199,6 +210,7 @@ object LyricsRepository {
             }
         }
         val url = bestUrl ?: return null
+        if (bestScore <= 0) return null
         val html = getText(url) ?: return null
         val lyrics = extractGeniusLyrics(html) ?: return null
         val lines = parsePlain(lyrics)
