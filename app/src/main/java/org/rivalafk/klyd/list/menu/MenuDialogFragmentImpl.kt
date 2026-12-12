@@ -28,6 +28,8 @@ import org.rivalafk.klyd.databinding.DialogMenuBinding
 import org.rivalafk.klyd.detail.DetailViewModel
 import org.rivalafk.klyd.list.ListViewModel
 import org.rivalafk.klyd.music.MusicViewModel
+import org.rivalafk.klyd.music.ReactionSource
+import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.music.resolve
 import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.playback.PlaybackViewModel
@@ -69,7 +71,21 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
     }
 
     override fun onClick(item: MenuItem, menu: Menu.ForSong) {
+        val context = requireContext()
+        val playlistName = (playbackModel.parent.value as? Playlist)?.name?.resolve(context)
         when (item.itemId) {
+            R.id.action_like -> {
+                val liked = ReactionState.toggleLike(menu.song, playlistName, ReactionSource.MENU)
+                context.showToast(if (liked) R.string.lng_liked else R.string.lng_like_removed)
+            }
+            R.id.action_dislike -> {
+                val disliked =
+                    ReactionState.toggleDislike(menu.song, playlistName, ReactionSource.MENU)
+                context.showToast(if (disliked) R.string.lng_disliked else R.string.lng_dislike_removed)
+                if (disliked && playbackModel.song.value?.uid == menu.song.uid) {
+                    playbackModel.next()
+                }
+            }
             R.id.action_play -> playbackModel.playExplicit(menu.song, menu.playWith)
             R.id.action_shuffle -> playbackModel.shuffleExplicit(menu.song, menu.playWith)
             R.id.action_play_next -> {

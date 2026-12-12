@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/action_like"
+        android:icon="@drawable/ic_heart_outline_24"
+        android:title="@string/lbl_like" />
+    <item
+        android:id="@+id/action_dislike"
+        android:icon="@drawable/ic_heart_broken_24"
+        android:title="@string/lbl_dislike" />
+    <item
         android:id="@+id/action_play"
         android:icon="@drawable/ic_play_24"
         android:title="@string/lbl_play" />

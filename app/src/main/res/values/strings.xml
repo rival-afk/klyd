@@ -572,4 +572,21 @@
     <string name="lbl_account_password">Password</string>
     <string name="lbl_account_sync">Synchronize</string>
     <string name="lbl_account_logout">Sign out</string>
+    <string name="lbl_like">Like</string>
+    <string name="lbl_dislike">Dislike</string>
+    <string name="lng_liked">Liked</string>
+    <string name="lng_like_removed">Like removed</string>
+    <string name="lng_disliked">Disliked — skipping</string>
+    <string name="lng_dislike_removed">Dislike removed</string>
+    <string name="lbl_likes_playlist">Likes</string>
+    <string name="lbl_dislikes_playlist">Dislikes</string>
+    <string name="lbl_stats_reactions">Likes and dislikes</string>
+    <string name="fmt_reaction_summary">Likes: %1$d · Dislikes: %2$d · events: %3$d</string>
+    <string name="fmt_reaction_event">%1$s · %2$s · %3$s · streak: %4$d</string>
+    <string name="lbl_export_reactions">Export reactions</string>
+    <string name="msg_reactions_empty">No reactions yet</string>
+    <string name="lbl_reaction_like">like</string>
+    <string name="lbl_reaction_unlike">like removed</string>
+    <string name="lbl_reaction_dislike">dislike</string>
+    <string name="lbl_reaction_undislike">dislike removed</string>
 </resources>

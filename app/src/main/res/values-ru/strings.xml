@@ -433,4 +433,21 @@
     <string name="lbl_account_password">Пароль</string>
     <string name="lbl_account_sync">Синхронизировать</string>
     <string name="lbl_account_logout">Выйти</string>
+    <string name="lbl_like">Нравится</string>
+    <string name="lbl_dislike">Не нравится</string>
+    <string name="lng_liked">Лайк</string>
+    <string name="lng_like_removed">Лайк убран</string>
+    <string name="lng_disliked">Дизлайк — пропускаю</string>
+    <string name="lng_dislike_removed">Дизлайк убран</string>
+    <string name="lbl_likes_playlist">Лайки</string>
+    <string name="lbl_dislikes_playlist">Дизлайки</string>
+    <string name="lbl_stats_reactions">Лайки и дизлайки</string>
+    <string name="fmt_reaction_summary">Лайков: %1$d · Дизлайков: %2$d · событий: %3$d</string>
+    <string name="fmt_reaction_event">%1$s · %2$s · %3$s · подряд: %4$d</string>
+    <string name="lbl_export_reactions">Экспорт лайков</string>
+    <string name="msg_reactions_empty">Пока нет реакций</string>
+    <string name="lbl_reaction_like">лайк</string>
+    <string name="lbl_reaction_unlike">снят лайк</string>
+    <string name="lbl_reaction_dislike">дизлайк</string>
+    <string name="lbl_reaction_undislike">снят дизлайк</string>
 </resources>

@@ -33,11 +33,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentListeningStatsBinding
 import org.rivalafk.klyd.music.ListeningStats
 import org.rivalafk.klyd.music.MusicRepository
+import org.rivalafk.klyd.music.ReactionLog
+import org.rivalafk.klyd.music.ReactionState
+import org.rivalafk.klyd.music.ReactionType
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.musikr.Music
 
@@ -68,6 +74,16 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
                         } ?: 0L
                     },
                 )
+            val message =
+                if (name != null) {
+                    getString(R.string.fmt_stats_exported, name)
+                } else {
+                    getString(R.string.msg_stats_export_failed)
+                }
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+        }
+        binding.statsExportReactions.setOnClickListener {
+            val name = ReactionLog.export(requireContext())
             val message =
                 if (name != null) {
                     getString(R.string.fmt_stats_exported, name)
@@ -120,10 +136,42 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
             year,
         )
 
+        val reactions = ReactionLog.snapshot()
+        val reactionState = ReactionState.state.value
+        val reactionsSignature =
+            "${reactions.size}|${reactionState.liked.size}|${reactionState.disliked.size}"
+        binding.statsReactions.text =
+            buildString {
+                append(
+                    getString(
+                        R.string.fmt_reaction_summary,
+                        reactionState.liked.size,
+                        reactionState.disliked.size,
+                        reactions.size,
+                    ),
+                )
+                if (reactions.isEmpty()) {
+                    append("\n").append(getString(R.string.msg_reactions_empty))
+                } else {
+                    reactions.takeLast(25).reversed().forEach { event ->
+                        append("\n")
+                            .append(
+                                getString(
+                                    R.string.fmt_reaction_event,
+                                    reactionTime(event.timeMs),
+                                    event.title,
+                                    reactionTypeLabel(event.type),
+                                    event.streak,
+                                ),
+                            )
+                    }
+                }
+            }
+
         // Minute-level content rarely changes; avoid inflating/rebinding all rows every second.
         val signature =
             "${entries.size}|${entries.sumOf { it.listenedMs / 60_000L }}|" +
-                "${entries.sumOf { it.plays }}|${yearMs / 60_000L}"
+                "${entries.sumOf { it.plays }}|${yearMs / 60_000L}|$reactionsSignature"
         if (signature == lastContentSignature) return
         lastContentSignature = signature
 
@@ -237,6 +285,19 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
         }
         builder.append("\n")
     }
+
+    private fun reactionTime(timeMs: Long): String =
+        SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(timeMs))
+
+    private fun reactionTypeLabel(type: ReactionType): String =
+        getString(
+            when (type) {
+                ReactionType.LIKE -> R.string.lbl_reaction_like
+                ReactionType.UNLIKE -> R.string.lbl_reaction_unlike
+                ReactionType.DISLIKE -> R.string.lbl_reaction_dislike
+                ReactionType.UNDISLIKE -> R.string.lbl_reaction_undislike
+            },
+        )
 
     private fun dayPartLabel(part: ListeningStats.DayPart) =
         getString(

@@ -2,6 +2,16 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_like"
+        android:icon="@drawable/ic_heart_outline_24"
+        android:title="@string/lbl_like"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_dislike"
+        android:icon="@drawable/ic_heart_broken_24"
+        android:title="@string/lbl_dislike"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/action_open_equalizer"
         android:icon="@drawable/ic_config_24"
         android:title="@string/lbl_sound_settings"

@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import org.rivalafk.klyd.R
 import org.rivalafk.musikr.Music
 import org.rivalafk.musikr.Song
 
@@ -79,11 +80,18 @@ object ReactionState {
     private var lastDoubleTapUid: String? = null
     private var doubleTapLikeStreak = 0
 
+    @Volatile var likesName: String = "Лайки"
+        private set
+    @Volatile var dislikesName: String = "Дизлайки"
+        private set
+
     fun init(context: Context) {
         val loaded =
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = loaded
         appContext = context.applicationContext
+        likesName = context.getString(R.string.lbl_likes_playlist)
+        dislikesName = context.getString(R.string.lbl_dislikes_playlist)
         liked.clear()
         disliked.clear()
         readArray(loaded.getString(KEY_LIKED, null))?.let(liked::addAll)

@@ -58,6 +58,7 @@ import kotlinx.coroutines.yield
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.ListeningStats
+import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.music.resolve
 import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.music.MusicRepository
@@ -707,6 +708,10 @@ class ExoPlaybackStateHolder(
         if (song == null || !player.isPlaying) {
             statsSongUid = null
             statsLastRealtimeMs = 0L
+            return
+        }
+        if (ReactionState.isDisliked(song.uid)) {
+            next()
             return
         }
         val now = SystemClock.elapsedRealtime()

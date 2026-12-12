@@ -48,14 +48,14 @@ class ReactionPlaylistLibrary private constructor(
     private fun likesPlaylist() =
         reactionPlaylist(
             uidSeed = "klyd-likes",
-            name = "Лайки",
+            name = ReactionState.likesName,
             uids = ReactionState.state.value.liked,
         )
 
     private fun dislikesPlaylist() =
         reactionPlaylist(
             uidSeed = "klyd-dislikes",
-            name = "Дизлайки",
+            name = ReactionState.dislikesName,
             uids = ReactionState.state.value.disliked,
         )
 
