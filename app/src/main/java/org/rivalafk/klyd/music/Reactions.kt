@@ -103,38 +103,47 @@ object ReactionState {
 
     fun isDisliked(uid: Music.UID): Boolean = uid.toString() in disliked
 
-    /** Toggles a like. Returns true when the track ended up liked, false when unliked. */
+    /**
+     * Likes [song]. A double tap is deliberately idempotent: tapping the cover again on an
+     * already liked track records another like (and grows the streak) instead of unliking it,
+     * so returning to a previous track and liking it again works as expected. The song menu keeps
+     * a toggle so the reaction can still be removed.
+     */
     fun toggleLike(song: Song, playlist: String?, source: ReactionSource): Boolean {
         val uid = song.uid.toString()
         val wasLiked = uid in liked
-        if (wasLiked) {
+        if (wasLiked && source == ReactionSource.MENU) {
             liked.remove(uid)
             lastDoubleTapUid = null
             doubleTapLikeStreak = 0
             ReactionLog.record(event(song, playlist, ReactionType.UNLIKE, 0))
-        } else {
+            persist()
+            publish()
+            return false
+        }
+        if (!wasLiked) {
             disliked.remove(uid)
             liked.add(uid)
-            val streak =
-                if (source == ReactionSource.DOUBLE_TAP && lastDoubleTapUid == uid) {
-                    doubleTapLikeStreak + 1
-                } else if (source == ReactionSource.DOUBLE_TAP) {
-                    1
-                } else {
-                    0
-                }
-            if (source == ReactionSource.DOUBLE_TAP) {
-                lastDoubleTapUid = uid
-                doubleTapLikeStreak = streak
-            } else {
-                lastDoubleTapUid = null
-                doubleTapLikeStreak = 0
-            }
-            ReactionLog.record(event(song, playlist, ReactionType.LIKE, streak))
         }
+        val streak =
+            if (source == ReactionSource.DOUBLE_TAP && lastDoubleTapUid == uid) {
+                doubleTapLikeStreak + 1
+            } else if (source == ReactionSource.DOUBLE_TAP) {
+                1
+            } else {
+                0
+            }
+        if (source == ReactionSource.DOUBLE_TAP) {
+            lastDoubleTapUid = uid
+            doubleTapLikeStreak = streak
+        } else {
+            lastDoubleTapUid = null
+            doubleTapLikeStreak = 0
+        }
+        ReactionLog.record(event(song, playlist, ReactionType.LIKE, streak))
         persist()
         publish()
-        return !wasLiked
+        return true
     }
 
     /** Toggles a dislike. Returns true when the track ended up disliked, false when undisliked. */
