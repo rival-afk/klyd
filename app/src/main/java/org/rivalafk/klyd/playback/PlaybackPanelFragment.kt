@@ -28,18 +28,22 @@ import android.view.MenuItem
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.findNavController
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentPlaybackPanelBinding
 import org.rivalafk.klyd.detail.DetailViewModel
 import org.rivalafk.klyd.list.ListViewModel
+import org.rivalafk.klyd.music.ReactionSource
+import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.music.resolve
 import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.playback.queue.QueueViewModel
@@ -76,7 +80,8 @@ class PlaybackPanelFragment :
     Toolbar.OnMenuItemClickListener,
     StyledSeekBar.Listener,
     StepperOverlay.Listener {
-    private val coverPagerAdapter = CoverPagerAdapter(this)
+    private val coverPagerAdapter =
+        CoverPagerAdapter(this) { song -> likeFromCover(song) }
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
     private val listModel: ListViewModel by activityViewModels()
@@ -194,6 +199,7 @@ class PlaybackPanelFragment :
         collectImmediately(playbackModel.isPlaying, ::updatePlaying)
         collectImmediately(playbackModel.isShuffled, ::updateShuffled)
         collectImmediately(playbackModel.pagerQueue, ::updatePager)
+        collectImmediately(ReactionState.state) { updateReactionIcons(playbackModel.song.value) }
     }
 
     // FIXME: Old code!! Maybe not necessary anymore?
@@ -249,8 +255,33 @@ class PlaybackPanelFragment :
             return true
         }
 
+        val song = playbackModel.song.value ?: return false
+        when (item.itemId) {
+            R.id.action_like -> {
+                val liked = ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.MENU)
+                showToast(if (liked) R.string.lng_liked else R.string.lng_like_removed)
+                return true
+            }
+            R.id.action_dislike -> {
+                val disliked =
+                    ReactionState.toggleDislike(song, currentPlaylistName(), ReactionSource.MENU)
+                showToast(if (disliked) R.string.lng_disliked else R.string.lng_dislike_removed)
+                if (disliked) playbackModel.next()
+                return true
+            }
+        }
+
         return false
     }
+
+    private fun likeFromCover(song: Song): Boolean {
+        val liked = ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.DOUBLE_TAP)
+        if (liked) showToast(R.string.lng_liked)
+        return liked
+    }
+
+    private fun currentPlaylistName(): String? =
+        (playbackModel.parent.value as? Playlist)?.name?.resolve(requireContext())
 
     override fun onSeekConfirmed(positionDs: Long) {
         playbackModel.seekTo(positionDs)
@@ -271,6 +302,37 @@ class PlaybackPanelFragment :
         binding.playbackAlbum?.text = playlist?.name?.resolve(context).orEmpty()
         binding.playbackAlbum?.visibility = if (playlist != null) View.VISIBLE else View.GONE
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
+        updateReactionIcons(song)
+    }
+
+    private fun updateReactionIcons(song: Song?) {
+        val binding = binding ?: return
+        val liked = song != null && ReactionState.isLiked(song.uid)
+        val disliked = song != null && ReactionState.isDisliked(song.uid)
+        val inactive =
+            MaterialColors.getColor(
+                binding.playbackToolbar,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+            )
+        val active =
+            MaterialColors.getColor(
+                binding.playbackToolbar,
+                com.google.android.material.R.attr.colorPrimary,
+            )
+
+        binding.playbackToolbar.menu.findItem(R.id.action_like)?.apply {
+            icon =
+                ContextCompat.getDrawable(
+                    requireContext(),
+                    if (liked) R.drawable.ic_heart_24 else R.drawable.ic_heart_outline_24,
+                )?.mutate()?.apply { setTint(if (liked) active else inactive) }
+        }
+        binding.playbackToolbar.menu.findItem(R.id.action_dislike)?.apply {
+            icon =
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_heart_broken_24)
+                    ?.mutate()
+                    ?.apply { setTint(if (disliked) active else inactive) }
+        }
     }
 
     private fun updateParent(parent: MusicParent?) {

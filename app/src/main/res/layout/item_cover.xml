@@ -34,4 +34,15 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <ImageView
+        android:id="@+id/cover_like_heart"
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:layout_gravity="center"
+        android:contentDescription="@string/lbl_like"
+        android:elevation="12dp"
+        android:src="@drawable/ic_heart_24"
+        android:tint="@android:color/white"
+        android:visibility="gone" />
 </org.rivalafk.klyd.playback.ui.PlaybackMaskableFrameLayout>
