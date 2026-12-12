@@ -97,7 +97,7 @@ class LyricsDialogFragment : DialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val binding = binding
+        val binding = requireNotNull(_binding)
 
         binding.lyricsRoot.setOnApplyWindowInsetsListener { v, insets ->
             val bars = insets.systemBarInsetsCompat

@@ -20,7 +20,7 @@ package org.rivalafk.klyd.lyrics
 
 import android.text.Html
 import java.net.URLEncoder
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +56,7 @@ object LyricsRepository {
             .readTimeout(12, TimeUnit.SECONDS)
             .callTimeout(15, TimeUnit.SECONDS)
             .build()
-    private val cache = ConcurrentHashMap<String, LyricsResult?>()
+    private val cache = Collections.synchronizedMap(HashMap<String, LyricsResult?>())
 
     suspend fun fetch(
         title: String,
