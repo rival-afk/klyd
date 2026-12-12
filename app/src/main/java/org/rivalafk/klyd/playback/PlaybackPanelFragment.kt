@@ -259,13 +259,13 @@ class PlaybackPanelFragment :
         when (item.itemId) {
             R.id.action_like -> {
                 val liked = ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.MENU)
-                showToast(if (liked) R.string.lng_liked else R.string.lng_like_removed)
+                requireContext().showToast(if (liked) R.string.lng_liked else R.string.lng_like_removed)
                 return true
             }
             R.id.action_dislike -> {
                 val disliked =
                     ReactionState.toggleDislike(song, currentPlaylistName(), ReactionSource.MENU)
-                showToast(if (disliked) R.string.lng_disliked else R.string.lng_dislike_removed)
+                requireContext().showToast(if (disliked) R.string.lng_disliked else R.string.lng_dislike_removed)
                 if (disliked) playbackModel.next()
                 return true
             }
@@ -276,7 +276,7 @@ class PlaybackPanelFragment :
 
     private fun likeFromCover(song: Song): Boolean {
         val liked = ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.DOUBLE_TAP)
-        if (liked) showToast(R.string.lng_liked)
+        if (liked) requireContext().showToast(R.string.lng_liked)
         return liked
     }
 
