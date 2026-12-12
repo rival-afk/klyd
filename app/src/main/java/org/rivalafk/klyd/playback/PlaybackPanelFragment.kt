@@ -20,10 +20,6 @@ package org.rivalafk.klyd.playback
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -33,7 +29,6 @@ import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
@@ -96,22 +91,9 @@ class PlaybackPanelFragment :
     private var repeatState: Boolean? = null
     private var shuffleState: Boolean? = null
     private var playingState: Boolean? = null
-    private var volumeReceiverRegistered = false
     private val audioManager by lazy {
-        requireContext().getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        requireContext().getSystemService(AudioManager::class.java)
     }
-    private val volumeReceiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1) !=
-                    AudioManager.STREAM_MUSIC
-                ) {
-                    return
-                }
-                binding?.playbackMute?.isChecked =
-                    audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
-            }
-        }
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -285,23 +267,8 @@ class PlaybackPanelFragment :
 
     override fun onStart() {
         super.onStart()
-        if (!volumeReceiverRegistered) {
-            ContextCompat.registerReceiver(
-                requireContext(),
-                volumeReceiver,
-                IntentFilter(AudioManager.VOLUME_CHANGED_ACTION),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
-            volumeReceiverRegistered = true
-        }
-    }
-
-    override fun onStop() {
-        if (volumeReceiverRegistered) {
-            requireContext().unregisterReceiver(volumeReceiver)
-            volumeReceiverRegistered = false
-        }
-        super.onStop()
+        binding?.playbackMute?.isChecked =
+            audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
     }
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
