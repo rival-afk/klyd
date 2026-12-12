@@ -317,7 +317,7 @@ class PlaybackPanelFragment :
         val active =
             MaterialColors.getColor(
                 binding.playbackToolbar,
-                com.google.android.material.R.attr.colorPrimary,
+                androidx.appcompat.R.attr.colorPrimary,
             )
 
         binding.playbackToolbar.menu.findItem(R.id.action_like)?.apply {

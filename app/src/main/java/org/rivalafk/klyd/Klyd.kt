@@ -31,6 +31,8 @@ import org.rivalafk.klyd.home.HomeSettings
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.ListeningStats
+import org.rivalafk.klyd.music.ReactionLog
+import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.sync.SyncManager
 import org.rivalafk.klyd.ui.UISettings
