@@ -44,6 +44,7 @@ import org.rivalafk.musikr.Song
 enum class ReactionSource {
     DOUBLE_TAP,
     MENU,
+    PLAYBACK,
 }
 
 enum class ReactionType {
@@ -112,7 +113,7 @@ object ReactionState {
     fun toggleLike(song: Song, playlist: String?, source: ReactionSource): Boolean {
         val uid = song.uid.toString()
         val wasLiked = uid in liked
-        if (wasLiked && source == ReactionSource.MENU) {
+        if (wasLiked && source != ReactionSource.DOUBLE_TAP) {
             liked.remove(uid)
             lastDoubleTapUid = null
             doubleTapLikeStreak = 0

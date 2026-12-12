@@ -2,6 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_like"
+        android:icon="@drawable/ic_heart_outline_24"
+        android:title="@string/lbl_like" />
+    <item
+        android:id="@+id/action_dislike"
+        android:icon="@drawable/ic_heart_broken_24"
+        android:title="@string/lbl_dislike" />
+    <item
         android:id="@+id/action_playlist_add"
         android:icon="@drawable/ic_playlist_add_24"
         android:title="@string/lbl_playlist_add" />

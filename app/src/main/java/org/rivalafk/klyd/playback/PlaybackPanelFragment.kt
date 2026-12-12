@@ -20,12 +20,17 @@ package org.rivalafk.klyd.playback
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.view.animation.AccelerateDecelerateInterpolator
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
@@ -35,7 +40,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.findNavController
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
 import org.rivalafk.klyd.R
@@ -92,6 +96,22 @@ class PlaybackPanelFragment :
     private var repeatState: Boolean? = null
     private var shuffleState: Boolean? = null
     private var playingState: Boolean? = null
+    private var volumeReceiverRegistered = false
+    private val audioManager by lazy {
+        requireContext().getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    private val volumeReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1) !=
+                    AudioManager.STREAM_MUSIC
+                ) {
+                    return
+                }
+                binding?.playbackMute?.isChecked =
+                    audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
+            }
+        }
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -181,10 +201,36 @@ class PlaybackPanelFragment :
         }
         binding.playbackSkipNext.setOnClickListener { playbackModel.next() }
         binding.playbackShuffle.setOnClickListener { playbackModel.toggleShuffled() }
+
+        binding.playbackMute.apply {
+            isChecked = audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
+            setOnClickListener {
+                val mute = !audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
+                audioManager.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
+                    0,
+                )
+                isChecked = mute
+            }
+        }
+        binding.playbackLike.setOnClickListener {
+            val song = playbackModel.song.value ?: return@setOnClickListener
+            val liked =
+                ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.PLAYBACK)
+            if (liked) requireContext().showToast(R.string.lng_liked)
+        }
+        binding.playbackLyrics.setOnClickListener {
+            requireActivity().findNavController(R.id.nav_host).navigate(R.id.open_lyrics)
+        }
+
         // Dragging the sheet can turn into a long-press on these buttons, which shows a
         // system tooltip over the controls. Consume long presses instead.
         binding.playbackRepeat.setOnLongClickListener { true }
         binding.playbackShuffle.setOnLongClickListener { true }
+        binding.playbackMute.setOnLongClickListener { true }
+        binding.playbackLike.setOnLongClickListener { true }
+        binding.playbackLyrics.setOnLongClickListener { true }
         binding.playbackMore?.setOnClickListener {
             playbackModel.song.value?.let {
                 listModel.openMenu(R.menu.playback_song, it, PlaySong.ByItself)
@@ -236,6 +282,27 @@ class PlaybackPanelFragment :
     //            lastCoverWidth = -1
     //        }
     //    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!volumeReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                requireContext(),
+                volumeReceiver,
+                IntentFilter(AudioManager.VOLUME_CHANGED_ACTION),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            volumeReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (volumeReceiverRegistered) {
+            requireContext().unregisterReceiver(volumeReceiver)
+            volumeReceiverRegistered = false
+        }
+        super.onStop()
+    }
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
         binding.playbackRepeat.clearPendingIcon()
@@ -307,31 +374,9 @@ class PlaybackPanelFragment :
 
     private fun updateReactionIcons(song: Song?) {
         val binding = binding ?: return
-        val liked = song != null && ReactionState.isLiked(song.uid)
-        val disliked = song != null && ReactionState.isDisliked(song.uid)
-        val inactive =
-            MaterialColors.getColor(
-                binding.playbackToolbar,
-                com.google.android.material.R.attr.colorOnSurfaceVariant,
-            )
-        val active =
-            MaterialColors.getColor(
-                binding.playbackToolbar,
-                androidx.appcompat.R.attr.colorPrimary,
-            )
-
-        binding.playbackToolbar.menu.findItem(R.id.action_like)?.apply {
-            icon =
-                ContextCompat.getDrawable(
-                    requireContext(),
-                    if (liked) R.drawable.ic_heart_24 else R.drawable.ic_heart_outline_24,
-                )?.mutate()?.apply { setTint(if (liked) active else inactive) }
-        }
-        binding.playbackToolbar.menu.findItem(R.id.action_dislike)?.apply {
-            icon =
-                ContextCompat.getDrawable(requireContext(), R.drawable.ic_heart_broken_24)
-                    ?.mutate()
-                    ?.apply { setTint(if (disliked) active else inactive) }
+        binding.playbackLike.apply {
+            isEnabled = song != null
+            isChecked = song != null && ReactionState.isLiked(song.uid)
         }
     }
 
