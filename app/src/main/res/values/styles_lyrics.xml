@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Klyd.LyricsDialog" parent="Theme.Klyd.Mono">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Klyd.LyricsDialog</item>
+    </style>
+
+    <style name="Animation.Klyd.LyricsDialog" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/lyrics_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/lyrics_dialog_out</item>
+    </style>
+</resources>

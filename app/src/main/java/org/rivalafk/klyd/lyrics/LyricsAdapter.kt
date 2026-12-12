@@ -32,13 +32,15 @@ import org.rivalafk.klyd.databinding.ItemLyricLineBinding
 class LyricsAdapter : RecyclerView.Adapter<LyricsAdapter.Holder>() {
     private val lines = mutableListOf<LyricLine>()
     private var currentIndex = -1
+    private var synchronized = true
 
     var onLineClick: ((LyricLine) -> Unit)? = null
 
-    fun submit(newLines: List<LyricLine>) {
+    fun submit(newLines: List<LyricLine>, isSynchronized: Boolean) {
         lines.clear()
         lines.addAll(newLines)
         currentIndex = -1
+        synchronized = isSynchronized
         notifyDataSetChanged()
     }
 
@@ -57,7 +59,7 @@ class LyricsAdapter : RecyclerView.Adapter<LyricsAdapter.Holder>() {
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val line = lines[position]
-        val active = position == currentIndex
+        val active = !synchronized || position == currentIndex
         val text = holder.binding.lyricLineText
         val activeColor =
             MaterialColors.getColor(text, com.google.android.material.R.attr.colorOnSurface)
