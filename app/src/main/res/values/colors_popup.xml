@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="klyd_popup_background">#FF2B2B2B</color>
+    <color name="klyd_popup_text">#FFFFFFFF</color>
+    <color name="klyd_popup_stroke">#26FFFFFF</color>
+</resources>
