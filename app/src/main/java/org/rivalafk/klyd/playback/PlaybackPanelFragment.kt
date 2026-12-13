@@ -327,7 +327,10 @@ class PlaybackPanelFragment :
             isChecked = liked
             animateIconTint(
                 if (liked) {
-                    likeColor ?: context.getAttrColorCompat(MR.attr.colorPrimary).defaultColor
+                    likeColor
+                        ?: context
+                            .getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
+                            .defaultColor
                 } else {
                     context.getAttrColorCompat(MR.attr.colorOnSurfaceVariant).defaultColor
                 }
