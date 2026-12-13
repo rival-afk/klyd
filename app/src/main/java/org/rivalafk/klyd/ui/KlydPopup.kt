@@ -24,6 +24,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -90,6 +91,28 @@ object KlydPopup {
             visibility = if (icon != null) View.VISIBLE else View.GONE
             if (icon != null) setImageResource(icon)
         }
+
+        // Toast windows do not animate custom views, so slide/fade the pill in ourselves.
+        view.alpha = 0f
+        view.translationY = app.resources.displayMetrics.density * 10f
+        view.scaleX = 0.96f
+        view.scaleY = 0.96f
+        view.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(180L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
+                }
+
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            }
+        )
 
         current?.cancel()
         val toast =
