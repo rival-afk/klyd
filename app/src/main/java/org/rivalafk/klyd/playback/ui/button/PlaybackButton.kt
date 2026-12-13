@@ -49,32 +49,35 @@ constructor(
     private val emphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     private var tintAnimator: ValueAnimator? = null
-    private var currentTint: Int? = null
+    private var targetTint: Int? = null
+    private var displayedTint: Int? = null
 
     /**
      * Animate the icon tint to [color]. Used by the heart button so that it fades into the color
      * sampled from the current cover instead of snapping.
      */
     fun animateIconTint(@ColorInt color: Int) {
-        if (currentTint == color) {
+        if (targetTint == color) {
             if (tintAnimator?.isRunning != true) {
                 setIconTintImmediate(color)
             }
             return
         }
-        val from = currentTint
+        val from = displayedTint
+        targetTint = color
         if (from == null) {
             setIconTintImmediate(color)
             return
         }
-        currentTint = color
         tintAnimator?.cancel()
         tintAnimator =
             ValueAnimator.ofObject(ArgbEvaluator(), from, color).apply {
                 duration = TINT_MS
                 interpolator = emphasized
                 addUpdateListener {
-                    setIconTint(ColorStateList.valueOf(it.animatedValue as Int))
+                    val value = it.animatedValue as Int
+                    displayedTint = value
+                    setIconTint(ColorStateList.valueOf(value))
                 }
                 start()
             }
@@ -83,7 +86,8 @@ constructor(
     /** Set the icon tint without animating. */
     fun setIconTintImmediate(@ColorInt color: Int) {
         tintAnimator?.cancel()
-        currentTint = color
+        targetTint = color
+        displayedTint = color
         setIconTint(ColorStateList.valueOf(color))
     }
 
