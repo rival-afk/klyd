@@ -94,9 +94,6 @@ constructor(
 
     private fun bindShape() {
         val drawable = resolveShapeDrawable(background) ?: return
-        if (drawable === shapeDrawable) {
-            return
-        }
         shapeDrawable = drawable
         drawable.setInterpolationStartShapeAppearanceModel(circleShape)
         drawable.setInterpolationEndShapeAppearanceModel(squircleShape)
