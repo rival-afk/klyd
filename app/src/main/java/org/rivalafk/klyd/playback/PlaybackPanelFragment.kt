@@ -27,13 +27,20 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.view.updatePadding
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentPlaybackPanelBinding
 import org.rivalafk.klyd.detail.DetailViewModel
+import org.rivalafk.klyd.image.CoverPalette
 import org.rivalafk.klyd.list.ListViewModel
+import org.rivalafk.klyd.lyrics.LyricsRepository
 import org.rivalafk.klyd.music.ReactionSource
 import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.music.resolve
@@ -49,6 +56,7 @@ import org.rivalafk.klyd.playback.ui.swiper.UserAwarePagerCallback
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.klyd.util.collectImmediately
 import org.rivalafk.klyd.util.dampen
+import org.rivalafk.klyd.util.getAttrColorCompat
 import org.rivalafk.klyd.util.recycler
 import org.rivalafk.klyd.util.smoothScrollByPageTo
 import org.rivalafk.klyd.util.systemBarInsetsCompat
@@ -77,7 +85,14 @@ class PlaybackPanelFragment :
     private val detailModel: DetailViewModel by activityViewModels()
     private val listModel: ListViewModel by activityViewModels()
     private val queueModel: QueueViewModel by viewModels()
+
+    @Inject lateinit var imageLoader: ImageLoader
+
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
+    private var coverColorJob: Job? = null
+    private var lyricsJob: Job? = null
+    private var styledSongUid: Long? = null
+    private var likeColor: Int? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -162,7 +177,9 @@ class PlaybackPanelFragment :
         }
         binding.playbackLike.setOnClickListener {
             val song = playbackModel.song.value ?: return@setOnClickListener
-            ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.PLAYBACK)
+            val liked =
+                ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.PLAYBACK)
+            if (liked) binding.playbackLike.pop()
         }
         binding.playbackLyrics.setOnClickListener {
             requireActivity().findNavController(R.id.nav_host).navigate(R.id.open_lyrics)
