@@ -80,7 +80,6 @@ object CoverPalette {
         val reds = FloatArray(HUE_BINS)
         val greens = FloatArray(HUE_BINS)
         val blues = FloatArray(HUE_BINS)
-        var gray: Int? = null
 
         val stepX = max(1, width / MAX_SAMPLES)
         val stepY = max(1, height / MAX_SAMPLES)
@@ -95,20 +94,16 @@ object CoverPalette {
                     Color.colorToHSV(pixel, hsv)
                     val saturation = hsv[1]
                     val value = hsv[2]
-                    if (value >= MIN_VALUE) {
-                        if (saturation < MIN_SATURATION) {
-                            if (gray == null) gray = pixel
-                        } else {
-                            val bin =
-                                (hsv[0] / (360f / HUE_BINS))
-                                    .toInt()
-                                    .coerceIn(0, HUE_BINS - 1)
-                            val weight = saturation * value
-                            weights[bin] += weight
-                            reds[bin] += Color.red(pixel) * weight
-                            greens[bin] += Color.green(pixel) * weight
-                            blues[bin] += Color.blue(pixel) * weight
-                        }
+                    if (value >= MIN_VALUE && saturation >= MIN_SATURATION) {
+                        val bin =
+                            (hsv[0] / (360f / HUE_BINS))
+                                .toInt()
+                                .coerceIn(0, HUE_BINS - 1)
+                        val weight = saturation * value
+                        weights[bin] += weight
+                        reds[bin] += Color.red(pixel) * weight
+                        greens[bin] += Color.green(pixel) * weight
+                        blues[bin] += Color.blue(pixel) * weight
                     }
                 }
                 x += stepX
@@ -122,18 +117,18 @@ object CoverPalette {
                 best = i
             }
         }
+        if (best < 0) {
+            // Grayscale art has no meaningful hue; let the caller fall back to the theme accent.
+            return null
+        }
 
+        val weight = weights[best]
         val base =
-            if (best < 0) {
-                gray
-            } else {
-                val weight = weights[best]
-                Color.rgb(
-                    (reds[best] / weight).toInt().coerceIn(0, 255),
-                    (greens[best] / weight).toInt().coerceIn(0, 255),
-                    (blues[best] / weight).toInt().coerceIn(0, 255),
-                )
-            } ?: return null
+            Color.rgb(
+                (reds[best] / weight).toInt().coerceIn(0, 255),
+                (greens[best] / weight).toInt().coerceIn(0, 255),
+                (blues[best] / weight).toInt().coerceIn(0, 255),
+            )
 
         return normalize(base)
     }
