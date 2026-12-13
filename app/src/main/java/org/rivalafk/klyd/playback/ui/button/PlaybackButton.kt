@@ -22,6 +22,8 @@ import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
@@ -91,7 +93,7 @@ constructor(
     }
 
     private fun bindShape() {
-        val drawable = background as? MaterialShapeDrawable ?: return
+        val drawable = resolveShapeDrawable(background) ?: return
         if (drawable === shapeDrawable) {
             return
         }
@@ -100,6 +102,17 @@ constructor(
         drawable.setInterpolationEndShapeAppearanceModel(squircleShape)
         drawable.setInterpolation(shapeFraction)
     }
+
+    private fun resolveShapeDrawable(drawable: Drawable?): MaterialShapeDrawable? =
+        when (drawable) {
+            null -> null
+            is MaterialShapeDrawable -> drawable
+            is LayerDrawable ->
+                (0 until drawable.numberOfLayers).firstNotNullOfOrNull {
+                    resolveShapeDrawable(drawable.getDrawable(it))
+                }
+            else -> null
+        }
 
     private fun animateShapeTo(target: Float, drawable: MaterialShapeDrawable) {
         if (shapeFraction == target) {
