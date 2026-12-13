@@ -24,7 +24,7 @@ import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import coil3.ImageLoader
 import coil3.request.ImageRequest
-import coil3.size.Size
+import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
@@ -55,7 +55,7 @@ object CoverPalette {
             val request =
                 ImageRequest.Builder(context)
                     .data(cover)
-                    .size(Size(SAMPLE_SIZE, SAMPLE_SIZE))
+                    .size(SAMPLE_SIZE)
                     .allowHardware(false)
                     .build()
             val bitmap =
