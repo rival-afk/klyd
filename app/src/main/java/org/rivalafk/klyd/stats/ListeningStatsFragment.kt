@@ -23,7 +23,6 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -44,6 +43,7 @@ import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.music.ReactionLog
 import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.music.ReactionType
+import org.rivalafk.klyd.ui.KlydPopup
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.musikr.Music
 
@@ -80,7 +80,7 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
                 } else {
                     getString(R.string.msg_stats_export_failed)
                 }
-            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+            KlydPopup.show(requireContext(), message, long = true)
         }
         binding.statsExportReactions.setOnClickListener {
             val name = ReactionLog.export(requireContext())
@@ -90,7 +90,7 @@ class ListeningStatsFragment : ViewBindingFragment<FragmentListeningStatsBinding
                 } else {
                     getString(R.string.msg_stats_export_failed)
                 }
-            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+            KlydPopup.show(requireContext(), message, long = true)
         }
         binding.statsClear.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())

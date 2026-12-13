@@ -57,7 +57,6 @@ import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.klyd.util.collectImmediately
 import org.rivalafk.klyd.util.dampen
 import org.rivalafk.klyd.util.recycler
-import org.rivalafk.klyd.util.showToast
 import org.rivalafk.klyd.util.smoothScrollByPageTo
 import org.rivalafk.klyd.util.systemBarInsetsCompat
 import org.rivalafk.musikr.MusicParent
@@ -198,9 +197,7 @@ class PlaybackPanelFragment :
         }
         binding.playbackLike.setOnClickListener {
             val song = playbackModel.song.value ?: return@setOnClickListener
-            val liked =
-                ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.PLAYBACK)
-            if (liked) requireContext().showToast(R.string.lng_liked)
+            ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.PLAYBACK)
         }
         binding.playbackLyrics.setOnClickListener {
             requireActivity().findNavController(R.id.nav_host).navigate(R.id.open_lyrics)
@@ -292,14 +289,12 @@ class PlaybackPanelFragment :
         val song = playbackModel.song.value ?: return false
         when (item.itemId) {
             R.id.action_like -> {
-                val liked = ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.MENU)
-                requireContext().showToast(if (liked) R.string.lng_liked else R.string.lng_like_removed)
+                ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.MENU)
                 return true
             }
             R.id.action_dislike -> {
                 val disliked =
                     ReactionState.toggleDislike(song, currentPlaylistName(), ReactionSource.MENU)
-                requireContext().showToast(if (disliked) R.string.lng_disliked else R.string.lng_dislike_removed)
                 if (disliked) playbackModel.next()
                 return true
             }
@@ -308,11 +303,8 @@ class PlaybackPanelFragment :
         return false
     }
 
-    private fun likeFromCover(song: Song): Boolean {
-        val liked = ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.DOUBLE_TAP)
-        if (liked) requireContext().showToast(R.string.lng_liked)
-        return liked
-    }
+    private fun likeFromCover(song: Song): Boolean =
+        ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.DOUBLE_TAP)
 
     private fun currentPlaylistName(): String? =
         (playbackModel.parent.value as? Playlist)?.name?.resolve(requireContext())

@@ -75,6 +75,7 @@ import org.rivalafk.klyd.music.PlaylistMessage
 import org.rivalafk.klyd.playback.PlaybackDecision
 import org.rivalafk.klyd.playback.PlaybackViewModel
 import org.rivalafk.klyd.ui.FadingToolbarOffsetListener
+import org.rivalafk.klyd.ui.KlydPopup
 import org.rivalafk.klyd.util.collect
 import org.rivalafk.klyd.util.collectImmediately
 import org.json.JSONArray
@@ -340,11 +341,10 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                     lifecycleScope.launch {
                         val result = AccountManager.login(name, password)
                         if (result.isFailure) {
-                            android.widget.Toast.makeText(
+                            KlydPopup.show(
                                 requireContext(),
                                 result.exceptionOrNull()?.message ?: "Ошибка входа",
-                                android.widget.Toast.LENGTH_SHORT,
-                            ).show()
+                            )
                         } else {
                             startSync()
                         }
@@ -376,11 +376,12 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         }
         state.put("files", files)
         SyncManager.start(user.cookie, state)
-        android.widget.Toast.makeText(
+        KlydPopup.show(
             requireContext(),
             R.string.lng_syncing,
-            android.widget.Toast.LENGTH_SHORT,
-        ).show()
+            showProgress = true,
+            long = true,
+        )
     }
 
     private enum class BottomTab { MUSIC, DOWNLOADS, SETTINGS }

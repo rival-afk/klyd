@@ -25,7 +25,6 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.util.TypedValue
 import android.view.LayoutInflater
-import android.widget.Toast
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorRes
 import androidx.annotation.DimenRes
@@ -38,6 +37,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import kotlin.reflect.KClass
 import org.rivalafk.klyd.IntegerTable
+import org.rivalafk.klyd.ui.KlydPopup
 import org.rivalafk.klyd.MainActivity
 import org.rivalafk.klyd.R
 
@@ -194,12 +194,12 @@ fun <T : Any> Context.getSystemServiceCompat(serviceClass: KClass<T>) =
     }
 
 /**
- * Create a short-length [Toast] with text from the specified string resource.
+ * Show the app-wide [KlydPopup] with text from the specified string resource.
  *
- * @param stringRes The resource to the string to use in the toast.
+ * @param stringRes The resource to the string to show.
  */
 fun Context.showToast(@StringRes stringRes: Int) {
-    Toast.makeText(applicationContext, getString(stringRes), Toast.LENGTH_SHORT).show()
+    KlydPopup.show(this, stringRes)
 }
 
 /** Create a [PendingIntent] that will launch the app activity when launched. */

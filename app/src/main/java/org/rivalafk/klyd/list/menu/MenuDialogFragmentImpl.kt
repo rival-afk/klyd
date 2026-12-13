@@ -75,13 +75,11 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
         val playlistName = (playbackModel.parent.value as? Playlist)?.name?.resolve(context)
         when (item.itemId) {
             R.id.action_like -> {
-                val liked = ReactionState.toggleLike(menu.song, playlistName, ReactionSource.MENU)
-                context.showToast(if (liked) R.string.lng_liked else R.string.lng_like_removed)
+                ReactionState.toggleLike(menu.song, playlistName, ReactionSource.MENU)
             }
             R.id.action_dislike -> {
                 val disliked =
                     ReactionState.toggleDislike(menu.song, playlistName, ReactionSource.MENU)
-                context.showToast(if (disliked) R.string.lng_disliked else R.string.lng_dislike_removed)
                 if (disliked && playbackModel.song.value?.uid == menu.song.uid) {
                     playbackModel.next()
                 }
