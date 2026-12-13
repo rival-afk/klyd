@@ -30,8 +30,6 @@ import android.view.animation.PathInterpolator
 import androidx.annotation.ColorInt
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.RelativeCornerSize
-import com.google.android.material.shape.ShapeAppearanceModel
 
 /**
  * A simple icon button for the playback panel.
@@ -49,21 +47,13 @@ constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = com.google.android.material.R.attr.materialButtonStyle,
 ) : MaterialButton(context, attrs, defStyleAttr) {
-    private val circleShape =
-        ShapeAppearanceModel.builder()
-            .setAllCornerSizes(RelativeCornerSize(CIRCLE_CORNER))
-            .build()
-
-    private val squircleShape =
-        ShapeAppearanceModel.builder()
-            .setAllCornerSizes(RelativeCornerSize(SQUIRCLE_CORNER))
-            .build()
-
     private val emphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     private var shapeDrawable: MaterialShapeDrawable? = null
     private var shapeAnimator: ValueAnimator? = null
-    private var shapeFraction = 0f
+
+    /** 1 = the stock full circle, [SQUIRCLE_SHAPE] = a softer squircle. */
+    private var shapeFraction = FULL_SHAPE
 
     private var tintAnimator: ValueAnimator? = null
     private var currentTint: Int? = null
@@ -89,14 +79,13 @@ constructor(
         if (!initialized) return
         bindShape()
         val drawable = shapeDrawable ?: return
-        animateShapeTo(if (isPressed || isChecked) 1f else 0f, drawable)
+        val target = if (isPressed || isChecked) SQUIRCLE_SHAPE else FULL_SHAPE
+        animateShapeTo(target, drawable)
     }
 
     private fun bindShape() {
         val drawable = resolveShapeDrawable(background) ?: return
         shapeDrawable = drawable
-        drawable.setInterpolationStartShapeAppearanceModel(circleShape)
-        drawable.setInterpolationEndShapeAppearanceModel(squircleShape)
         drawable.setInterpolation(shapeFraction)
     }
 
@@ -118,7 +107,7 @@ constructor(
         shapeAnimator?.cancel()
         shapeAnimator =
             ValueAnimator.ofFloat(shapeFraction, target).apply {
-                duration = if (target > shapeFraction) PRESS_MS else RELEASE_MS
+                duration = if (target < shapeFraction) PRESS_MS else RELEASE_MS
                 interpolator = emphasized
                 addUpdateListener {
                     shapeFraction = it.animatedValue as Float
@@ -178,8 +167,8 @@ constructor(
     }
 
     private companion object {
-        const val CIRCLE_CORNER = 0.5f
-        const val SQUIRCLE_CORNER = 0.3f
+        const val FULL_SHAPE = 1f
+        const val SQUIRCLE_SHAPE = 0.55f
         const val PRESS_MS = 120L
         const val RELEASE_MS = 220L
         const val TINT_MS = 260L
