@@ -246,6 +246,8 @@ class PlaybackPanelFragment :
     //    }
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
+        styledSongUid = null
+        likeColor = null
         binding.playbackSong.isSelected = false
         binding.playbackArtist.isSelected = false
         binding.playbackAlbum?.isSelected = false
@@ -320,6 +322,7 @@ class PlaybackPanelFragment :
         val disliked = song != null && ReactionState.isDisliked(song.uid)
         binding.playbackLike.apply {
             isEnabled = song != null
+            alpha = if (song != null) 1f else 0.4f
             isChecked = liked
             animateIconTint(
                 if (liked) {
@@ -331,6 +334,7 @@ class PlaybackPanelFragment :
         }
         binding.playbackDislike.apply {
             isEnabled = song != null
+            alpha = if (song != null) 1f else 0.4f
             isChecked = disliked
         }
     }

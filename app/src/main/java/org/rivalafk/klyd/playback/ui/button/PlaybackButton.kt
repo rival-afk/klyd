@@ -66,13 +66,25 @@ constructor(
     private var tintAnimator: ValueAnimator? = null
     private var currentTint: Int? = null
 
+    /**
+     * [drawableStateChanged] can be invoked from the [MaterialButton] constructor, before Kotlin
+     * has initialized the fields above. Ignore those calls and only animate once fully built.
+     */
+    private var initialized = false
+
+    init {
+        initialized = true
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        if (!initialized) return
         bindShape()
     }
 
     override fun drawableStateChanged() {
         super.drawableStateChanged()
+        if (!initialized) return
         bindShape()
         val drawable = shapeDrawable ?: return
         animateShapeTo(if (isPressed || isChecked) 1f else 0f, drawable)
@@ -117,7 +129,11 @@ constructor(
             }
             return
         }
-        val from = currentTint ?: color
+        val from = currentTint
+        if (from == null) {
+            setIconTintImmediate(color)
+            return
+        }
         currentTint = color
         tintAnimator?.cancel()
         tintAnimator =
