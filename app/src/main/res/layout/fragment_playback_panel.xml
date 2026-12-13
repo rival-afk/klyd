@@ -99,7 +99,7 @@
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/lbl_dislike"
                     app:icon="@drawable/ic_heart_broken_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
                 <Space
                     android:layout_width="0dp"
@@ -113,7 +113,7 @@
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/desc_skip_prev"
                     app:icon="@drawable/ic_skip_prev_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
                 <Space
                     android:layout_width="0dp"
@@ -127,7 +127,7 @@
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/desc_play_pause"
                     app:icon="@drawable/sel_playing_state_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large" />
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
                 <Space
                     android:layout_width="0dp"
@@ -141,7 +141,7 @@
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/desc_skip_next"
                     app:icon="@drawable/ic_skip_next_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
                 <Space
                     android:layout_width="0dp"
@@ -155,7 +155,7 @@
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/lbl_like"
                     app:icon="@drawable/sel_like_state_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
                 <Space
                     android:layout_width="0dp"
