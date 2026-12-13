@@ -18,23 +18,16 @@
  
 package org.rivalafk.klyd.playback
 
-import android.animation.ValueAnimator
-import android.annotation.SuppressLint
-import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
-import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.updatePadding
-import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.findNavController
-import com.google.android.material.button.MaterialButton
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
 import org.rivalafk.klyd.R
@@ -85,14 +78,6 @@ class PlaybackPanelFragment :
     private val listModel: ListViewModel by activityViewModels()
     private val queueModel: QueueViewModel by viewModels()
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
-    private var repeatIconRes: Int? = null
-    private var shuffleIconRes: Int? = null
-    private var repeatState: Boolean? = null
-    private var shuffleState: Boolean? = null
-    private var playingState: Boolean? = null
-    private val audioManager by lazy {
-        requireContext().getSystemService(AudioManager::class.java)
-    }
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -102,11 +87,6 @@ class PlaybackPanelFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onBindingCreated(binding, savedInstanceState)
-
-        // Remember the current state so the first update does not animate from nothing.
-        repeatState = binding.playbackRepeat.isChecked
-        shuffleState = binding.playbackShuffle.isChecked
-        playingState = binding.playbackPlayPause.isChecked
 
         // --- UI SETUP ---
         binding.root.setOnApplyWindowInsetsListener { view, insets ->
@@ -170,30 +150,15 @@ class PlaybackPanelFragment :
         // TODO: Add better playback button accessibility
         binding.playbackRepeat.setOnClickListener { playbackModel.toggleRepeatMode() }
         binding.playbackSkipPrev.setOnClickListener { playbackModel.prev() }
-        binding.playbackPlayPause.apply {
-            @SuppressLint("RestrictedApi")
-            setCornerSpringForce(
-                SpringForce().apply {
-                    stiffness = 700f
-                    dampingRatio = 0.9f
-                },
-            )
-            setOnClickListener { playbackModel.togglePlaying() }
-        }
+        binding.playbackPlayPause.setOnClickListener { playbackModel.togglePlaying() }
         binding.playbackSkipNext.setOnClickListener { playbackModel.next() }
         binding.playbackShuffle.setOnClickListener { playbackModel.toggleShuffled() }
 
-        binding.playbackMute.apply {
-            isChecked = audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
-            setOnClickListener {
-                val mute = !audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
-                audioManager.adjustStreamVolume(
-                    AudioManager.STREAM_MUSIC,
-                    if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
-                    0,
-                )
-                isChecked = mute
-            }
+        binding.playbackDislike.setOnClickListener {
+            val song = playbackModel.song.value ?: return@setOnClickListener
+            val disliked =
+                ReactionState.toggleDislike(song, currentPlaylistName(), ReactionSource.PLAYBACK)
+            if (disliked) playbackModel.next()
         }
         binding.playbackLike.setOnClickListener {
             val song = playbackModel.song.value ?: return@setOnClickListener
@@ -207,7 +172,7 @@ class PlaybackPanelFragment :
         // system tooltip over the controls. Consume long presses instead.
         binding.playbackRepeat.setOnLongClickListener { true }
         binding.playbackShuffle.setOnLongClickListener { true }
-        binding.playbackMute.setOnLongClickListener { true }
+        binding.playbackDislike.setOnLongClickListener { true }
         binding.playbackLike.setOnLongClickListener { true }
         binding.playbackLyrics.setOnLongClickListener { true }
         binding.playbackMore?.setOnClickListener {
@@ -262,14 +227,7 @@ class PlaybackPanelFragment :
     //        }
     //    }
 
-    override fun onStart() {
-        super.onStart()
-        binding?.playbackMute?.isChecked =
-            audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
-    }
-
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
-        binding.playbackRepeat.clearPendingIcon()
         binding.playbackSong.isSelected = false
         binding.playbackArtist.isSelected = false
         binding.playbackAlbum?.isSelected = false
@@ -335,7 +293,11 @@ class PlaybackPanelFragment :
         val binding = binding ?: return
         binding.playbackLike.apply {
             isEnabled = song != null
-            isChecked = song != null && ReactionState.isLiked(song.uid)
+            isSelected = song != null && ReactionState.isLiked(song.uid)
+        }
+        binding.playbackDislike.apply {
+            isEnabled = song != null
+            isSelected = song != null && ReactionState.isDisliked(song.uid)
         }
     }
 
@@ -352,92 +314,19 @@ class PlaybackPanelFragment :
     }
 
     private fun updateRepeat(repeatMode: RepeatMode) {
-        val iconRes = repeatMode.icon
-        if (repeatIconRes == iconRes && repeatState == (repeatMode != RepeatMode.NONE)) {
-            return
+        requireBinding().playbackRepeat.apply {
+            isSelected = repeatMode != RepeatMode.NONE
+            setImageResource(repeatMode.icon)
         }
-        repeatIconRes = iconRes
-        repeatState = repeatMode != RepeatMode.NONE
-        animateStateChange(requireBinding().playbackRepeat, repeatMode != RepeatMode.NONE, iconRes)
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
-        if (playingState == isPlaying) {
-            return
-        }
-        playingState = isPlaying
-        animateStateChange(
-            requireBinding().playbackPlayPause,
-            isPlaying,
-            if (isPlaying) R.drawable.ic_pause_24 else R.drawable.ic_play_24,
-        )
+        requireBinding().playbackPlayPause.isSelected = isPlaying
         requireBinding().playbackSeekBar?.setWaveEnabled(isPlaying)
     }
 
     private fun updateShuffled(isShuffled: Boolean) {
-        if (shuffleState == isShuffled && shuffleIconRes == shuffledIcon(isShuffled)) {
-            return
-        }
-        shuffleState = isShuffled
-        shuffleIconRes = shuffledIcon(isShuffled)
-        animateStateChange(requireBinding().playbackShuffle, isShuffled, shuffleIconRes!!)
-    }
-
-    private fun shuffledIcon(isShuffled: Boolean) =
-        if (isShuffled) R.drawable.ic_shuffle_on_24 else R.drawable.ic_shuffle_off_24
-
-    /**
-     * Fade the icon out and in over 0.5s. The checked state is switched while the icon is hidden,
-     * so only the icon changes visibly; no tint/stroke churn means no blink or jitter.
-     */
-    private fun animateStateChange(
-        button: MaterialButton,
-        checked: Boolean,
-        @DrawableRes iconRes: Int? = null,
-    ) {
-        val oldIcon = button.icon?.mutate()
-        if (oldIcon == null) {
-            button.isChecked = checked
-            if (iconRes != null) button.setIconResource(iconRes)
-            return
-        }
-        var swapped = false
-        ValueAnimator.ofFloat(0f, 1f)
-            .apply {
-                duration = STATE_MORPH_MS
-                interpolator = AccelerateDecelerateInterpolator()
-                addUpdateListener { animator ->
-                    val progress = animator.animatedValue as Float
-                    val fade =
-                        if (progress < ICON_SWAP_POINT) {
-                            1f - progress / ICON_SWAP_POINT
-                        } else {
-                            (progress - ICON_SWAP_POINT) / (1f - ICON_SWAP_POINT)
-                        }
-                    if (!swapped && progress >= ICON_SWAP_POINT) {
-                        swapped = true
-                        button.isChecked = checked
-                        if (iconRes != null) {
-                            button.setIconResource(iconRes)
-                            button.icon?.mutate()?.alpha = 0
-                        }
-                    }
-                    val icon = button.icon?.mutate()
-                    icon?.alpha = (fade * 255f).toInt().coerceIn(0, 255)
-                }
-                addListener(
-                    object : android.animation.AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: android.animation.Animator) {
-                            if (!swapped) {
-                                button.isChecked = checked
-                                if (iconRes != null) button.setIconResource(iconRes)
-                            }
-                            button.icon?.mutate()?.alpha = 255
-                        }
-                    }
-                )
-            }
-            .start()
+        requireBinding().playbackShuffle.isSelected = isShuffled
     }
 
     private fun updatePager(queue: PagerQueue) {

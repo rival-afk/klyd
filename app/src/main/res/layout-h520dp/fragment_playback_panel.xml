@@ -115,58 +115,73 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButtonGroup
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:spacing="@dimen/spacing_small">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
-                    android:id="@+id/playback_mute"
-                    style="@style/Widget.Klyd.Button.Playback.PlainToggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/desc_mute"
-                    app:icon="@drawable/sel_volume_state_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/playback_dislike"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lbl_dislike"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_heart_broken_24"
+                    android:tint="@color/sel_control_icon" />
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_skip_prev"
-                    style="@style/Widget.Klyd.Button.Playback.Skip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/desc_skip_prev"
-                    app:icon="@drawable/ic_skip_prev_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_prev_24"
+                    android:tint="@color/sel_control_icon" />
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_play_pause"
-                    style="@style/Widget.Klyd.Button.Playback.PlayPause"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/desc_play_pause"
-                    app:icon="@drawable/sel_playing_state_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large"
-                    tools:icon="@drawable/ic_play_24" />
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/sel_playing_state_24"
+                    android:tint="@color/sel_control_icon" />
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_skip_next"
-                    style="@style/Widget.Klyd.Button.Playback.Skip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/desc_skip_next"
-                    app:icon="@drawable/ic_skip_next_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_next_24"
+                    android:tint="@color/sel_control_icon" />
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_like"
-                    style="@style/Widget.Klyd.Button.Playback.PlainToggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/lbl_like"
-                    app:icon="@drawable/sel_like_state_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Large.Narrow" />
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/sel_like_state_24"
+                    android:tint="@color/sel_control_icon" />
 
-            </org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButtonGroup>
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -175,43 +190,41 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_repeat"
-                    style="@style/Widget.Klyd.Button.Playback.Toggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/desc_change_repeat"
-                    app:icon="@drawable/ic_repeat_off_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_repeat_off_24"
+                    android:tint="@color/sel_control_icon" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_lyrics"
-                    style="@style/Widget.Klyd.Button.Playback.Lyrics"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/desc_lyrics"
-                    app:icon="@drawable/ic_lyrics_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
-
-                <Space
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/desc_lyrics"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_lyrics_24"
+                    android:tint="@color/sel_control_icon" />
 
-                <org.rivalafk.klyd.playback.ui.button.ScaledPlaybackButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/playback_shuffle"
-                    style="@style/Widget.Klyd.Button.Playback.Toggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/desc_shuffle"
-                    app:icon="@drawable/sel_shuffle_state_24"
-                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium"
-                    app:tint="@color/sel_activatable_icon" />
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/sel_shuffle_state_24"
+                    android:tint="@color/sel_control_icon" />
 
             </LinearLayout>
 
