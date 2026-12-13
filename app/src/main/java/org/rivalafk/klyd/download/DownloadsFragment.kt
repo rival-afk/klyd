@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -20,6 +19,7 @@ import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.musikr.tag.Name
 import org.rivalafk.klyd.util.collectImmediately
+import org.rivalafk.klyd.util.showToast
 
 /** The download tab, powered by yt-dlp with automatic in-app binary updates. */
 @AndroidEntryPoint
@@ -56,8 +56,7 @@ class DownloadsFragment : ViewBindingFragment<FragmentDownloadsBinding>() {
                 (playlist.name as? Name.Known)?.raw ?: playlist.name.toString()
             }?.sorted().orEmpty()
         if (playlistNames.isEmpty()) {
-            Toast.makeText(requireContext(), getString(R.string.lbl_ytd_no_playlist), Toast.LENGTH_SHORT)
-                .show()
+            requireContext().showToast(R.string.lbl_ytd_no_playlist)
             return
         }
         MaterialAlertDialogBuilder(requireContext())
@@ -65,8 +64,7 @@ class DownloadsFragment : ViewBindingFragment<FragmentDownloadsBinding>() {
             .setItems(playlistNames.toTypedArray()) { _, which ->
                 YtdManager.download(url, playlistNames[which])
                 binding.downloadUrlInput.text?.clear()
-                Toast.makeText(requireContext(), getString(R.string.lbl_ytd_started), Toast.LENGTH_SHORT)
-                    .show()
+                requireContext().showToast(R.string.lbl_ytd_started)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
