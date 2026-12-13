@@ -61,6 +61,7 @@ import org.rivalafk.klyd.util.getAttrColorCompat
 import org.rivalafk.klyd.util.recycler
 import org.rivalafk.klyd.util.smoothScrollByPageTo
 import org.rivalafk.klyd.util.systemBarInsetsCompat
+import org.rivalafk.musikr.Music
 import org.rivalafk.musikr.MusicParent
 import org.rivalafk.musikr.Playlist
 import org.rivalafk.musikr.Song
@@ -92,7 +93,7 @@ class PlaybackPanelFragment :
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
     private var coverColorJob: Job? = null
     private var lyricsJob: Job? = null
-    private var styledSongUid: Long? = null
+    private var styledSongUid: Music.UID? = null
     private var likeColor: Int? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =

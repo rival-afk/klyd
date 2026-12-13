@@ -27,6 +27,7 @@ import coil3.request.ImageRequest
 import coil3.size.Size
 import coil3.toBitmap
 import kotlin.math.max
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.rivalafk.musikr.covers.Cover
@@ -60,6 +61,8 @@ object CoverPalette {
             val bitmap =
                 try {
                     imageLoader.execute(request).image?.toBitmap()
+                } catch (c: CancellationException) {
+                    throw c
                 } catch (_: Throwable) {
                     null
                 } ?: return@withContext null
