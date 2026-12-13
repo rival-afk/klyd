@@ -22,21 +22,20 @@ import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import androidx.annotation.ColorInt
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.shape.MaterialShapeDrawable
 
 /**
- * A simple icon button for the playback panel.
+ * A playback icon button.
  *
- * It keeps the stock [MaterialButton] touch feedback, but adds two restrained Material animations:
- * - the container shape smoothly morphs between a circle and a squircle while pressed/checked;
- * - the icon tint can be animated, which is used to paint the heart with the cover's color.
+ * The smooth shape change (round container, squircle while pressed, selected shape while
+ * checked) comes from the Material 3 Expressive button styles through the size overlay, so this
+ * view only adds the two small helpers the player needs:
+ * - [animateIconTint], which fades the like heart into the color sampled from the cover;
+ * - [pop], a short overshoot when the heart becomes filled.
  *
  * @author rival-afk (rival-afk)
  */
@@ -49,73 +48,8 @@ constructor(
 ) : MaterialButton(context, attrs, defStyleAttr) {
     private val emphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
 
-    private var shapeDrawable: MaterialShapeDrawable? = null
-    private var shapeAnimator: ValueAnimator? = null
-
-    /** 1 = the stock full circle, [SQUIRCLE_SHAPE] = a softer squircle. */
-    private var shapeFraction = FULL_SHAPE
-
     private var tintAnimator: ValueAnimator? = null
     private var currentTint: Int? = null
-
-    /**
-     * [drawableStateChanged] can be invoked from the [MaterialButton] constructor, before Kotlin
-     * has initialized the fields above. Ignore those calls and only animate once fully built.
-     */
-    private var initialized = false
-
-    init {
-        initialized = true
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (!initialized) return
-        bindShape()
-    }
-
-    override fun drawableStateChanged() {
-        super.drawableStateChanged()
-        if (!initialized) return
-        bindShape()
-        val drawable = shapeDrawable ?: return
-        val target = if (isPressed || isChecked) SQUIRCLE_SHAPE else FULL_SHAPE
-        animateShapeTo(target, drawable)
-    }
-
-    private fun bindShape() {
-        val drawable = resolveShapeDrawable(background) ?: return
-        shapeDrawable = drawable
-        drawable.setInterpolation(shapeFraction)
-    }
-
-    private fun resolveShapeDrawable(drawable: Drawable?): MaterialShapeDrawable? =
-        when (drawable) {
-            null -> null
-            is MaterialShapeDrawable -> drawable
-            is LayerDrawable ->
-                (0 until drawable.numberOfLayers).firstNotNullOfOrNull {
-                    resolveShapeDrawable(drawable.getDrawable(it))
-                }
-            else -> null
-        }
-
-    private fun animateShapeTo(target: Float, drawable: MaterialShapeDrawable) {
-        if (shapeFraction == target) {
-            return
-        }
-        shapeAnimator?.cancel()
-        shapeAnimator =
-            ValueAnimator.ofFloat(shapeFraction, target).apply {
-                duration = if (target < shapeFraction) PRESS_MS else RELEASE_MS
-                interpolator = emphasized
-                addUpdateListener {
-                    shapeFraction = it.animatedValue as Float
-                    drawable.setInterpolation(shapeFraction)
-                }
-                start()
-            }
-    }
 
     /**
      * Animate the icon tint to [color]. Used by the heart button so that it fades into the color
@@ -167,10 +101,6 @@ constructor(
     }
 
     private companion object {
-        const val FULL_SHAPE = 1f
-        const val SQUIRCLE_SHAPE = 0.55f
-        const val PRESS_MS = 120L
-        const val RELEASE_MS = 220L
         const val TINT_MS = 260L
         const val POP_MS = 200L
         const val POP_SCALE = 0.82f
