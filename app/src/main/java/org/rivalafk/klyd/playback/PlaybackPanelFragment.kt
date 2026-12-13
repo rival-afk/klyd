@@ -30,6 +30,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import coil3.ImageLoader
+import com.google.android.material.R as MR
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.abs
@@ -303,18 +304,94 @@ class PlaybackPanelFragment :
         binding.playbackAlbum?.text = playlist?.name?.resolve(context).orEmpty()
         binding.playbackAlbum?.visibility = if (playlist != null) View.VISIBLE else View.GONE
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
+        if (styledSongUid != song.uid) {
+            styledSongUid = song.uid
+            likeColor = null
+            loadCoverColor(song)
+            updateLyricsAvailability(song)
+        }
         updateReactionIcons(song)
     }
 
     private fun updateReactionIcons(song: Song?) {
         val binding = binding ?: return
+        val context = requireContext()
+        val liked = song != null && ReactionState.isLiked(song.uid)
+        val disliked = song != null && ReactionState.isDisliked(song.uid)
         binding.playbackLike.apply {
             isEnabled = song != null
-            isSelected = song != null && ReactionState.isLiked(song.uid)
+            isChecked = liked
+            animateIconTint(
+                if (liked) {
+                    likeColor ?: context.getAttrColorCompat(MR.attr.colorPrimary).defaultColor
+                } else {
+                    context.getAttrColorCompat(MR.attr.colorOnSurfaceVariant).defaultColor
+                }
+            )
         }
         binding.playbackDislike.apply {
             isEnabled = song != null
-            isSelected = song != null && ReactionState.isDisliked(song.uid)
+            isChecked = disliked
+        }
+    }
+
+    /** Sample the current cover so the like heart can pick up its color. */
+    private fun loadCoverColor(song: Song) {
+        coverColorJob?.cancel()
+        val context = requireContext()
+        val appContext = context.applicationContext
+        val background =
+            context.getAttrColorCompat(MR.attr.colorSurfaceContainerHigh).defaultColor
+        coverColorJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                val color = CoverPalette.dominantColor(appContext, imageLoader, song.cover)
+                if (playbackModel.song.value?.uid != song.uid) {
+                    return@launch
+                }
+                likeColor = color?.let { CoverPalette.ensureContrast(it, background) }
+                updateReactionIcons(playbackModel.song.value)
+            }
+    }
+
+    /**
+     * Keep the lyrics button in sync with availability. The first lookup runs in the background;
+     * once it resolves, the button dims and stops accepting taps if no lyrics were found.
+     */
+    private fun updateLyricsAvailability(song: Song?) {
+        lyricsJob?.cancel()
+        val binding = binding ?: return
+        if (song == null) {
+            setLyricsAvailable(binding, false)
+            return
+        }
+        val context = requireContext()
+        val title = song.name.resolve(context)
+        val artist = song.artists.resolveNames(context)
+        val duration = song.durationMs
+        if (LyricsRepository.isCached(title, artist, duration)) {
+            val lyrics = LyricsRepository.cached(title, artist, duration)
+            setLyricsAvailable(binding, lyrics != null && lyrics.lines.isNotEmpty())
+            return
+        }
+        // Stay tappable while the first lookup runs; the dialog reuses the cached result.
+        setLyricsAvailable(binding, true)
+        lyricsJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                val lyrics = LyricsRepository.fetch(title, artist, duration)
+                if (playbackModel.song.value?.uid != song.uid) {
+                    return@launch
+                }
+                setLyricsAvailable(binding, lyrics != null && lyrics.lines.isNotEmpty())
+            }
+    }
+
+    private fun setLyricsAvailable(
+        binding: FragmentPlaybackPanelBinding,
+        available: Boolean,
+    ) {
+        binding.playbackLyrics.apply {
+            isEnabled = available
+            alpha = if (available) 1f else 0.4f
         }
     }
 
@@ -332,18 +409,18 @@ class PlaybackPanelFragment :
 
     private fun updateRepeat(repeatMode: RepeatMode) {
         requireBinding().playbackRepeat.apply {
-            isSelected = repeatMode != RepeatMode.NONE
-            setImageResource(repeatMode.icon)
+            isChecked = repeatMode != RepeatMode.NONE
+            setIconResource(repeatMode.icon)
         }
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
-        requireBinding().playbackPlayPause.isSelected = isPlaying
+        requireBinding().playbackPlayPause.isChecked = isPlaying
         requireBinding().playbackSeekBar?.setWaveEnabled(isPlaying)
     }
 
     private fun updateShuffled(isShuffled: Boolean) {
-        requireBinding().playbackShuffle.isSelected = isShuffled
+        requireBinding().playbackShuffle.isChecked = isShuffled
     }
 
     private fun updatePager(queue: PagerQueue) {
