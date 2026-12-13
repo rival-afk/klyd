@@ -82,6 +82,20 @@ object LyricsRepository {
         cache.remove(cacheKey(title, artist, durationMs))
     }
 
+    /** The lyrics that are already cached for this track, or null if none were found. */
+    fun cached(
+        title: String,
+        artist: String,
+        durationMs: Long,
+    ): LyricsResult? = cache[cacheKey(title, artist, durationMs)]
+
+    /** Whether [fetch] would resolve immediately, including a cached "not found" result. */
+    fun isCached(
+        title: String,
+        artist: String,
+        durationMs: Long,
+    ): Boolean = cache.containsKey(cacheKey(title, artist, durationMs))
+
     private fun cacheKey(title: String, artist: String, durationMs: Long) =
         "$title\u0000$artist\u0000$durationMs"
 
