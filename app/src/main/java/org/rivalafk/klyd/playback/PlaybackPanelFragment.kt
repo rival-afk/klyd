@@ -428,9 +428,4 @@ class PlaybackPanelFragment :
             Direction.BACKWARDS -> playbackModel.stepBackwards()
         }
     }
-
-    private companion object {
-        const val STATE_MORPH_MS = 500L
-        const val ICON_SWAP_POINT = 0.5f
-    }
 }
