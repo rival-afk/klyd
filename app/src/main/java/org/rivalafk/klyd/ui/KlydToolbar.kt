@@ -158,6 +158,10 @@ constructor(
 
         if (menuResId != 0) {
             inflateMenu(menuResId)
+        } else {
+            // Toolbars without a menu still need the opposite-side spacer so centered titles
+            // are balanced against the navigation icon.
+            rebuildActionButtons()
         }
     }
 

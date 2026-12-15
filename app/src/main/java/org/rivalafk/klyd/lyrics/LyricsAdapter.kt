@@ -61,6 +61,8 @@ class LyricsAdapter : RecyclerView.Adapter<LyricsAdapter.Holder>() {
         val line = lines[position]
         val active = !synchronized || position == currentIndex
         val text = holder.binding.lyricLineText
+        text.text = line.text
+
         val activeColor =
             MaterialColors.getColor(text, com.google.android.material.R.attr.colorOnSurface)
         val inactiveColor =
