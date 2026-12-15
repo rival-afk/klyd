@@ -1,4 +1,6 @@
 use crate::config::EqSettings;
+use crate::limiter::LimiterSource;
+use crate::stretch::{Rate, StretchSource};
 use crossbeam_channel::{bounded, Receiver, Sender, TryRecvError};
 use rodio::source::SeekError;
 use rodio::{ChannelCount, SampleRate};
@@ -6,6 +8,7 @@ use rodio::{Decoder, DeviceSinkBuilder, Player, Source};
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -23,7 +26,7 @@ pub enum AudioCmd {
     Seek(u64),
     SetVolume(f32),
     SetEq(EqSettings),
-    SetSpeed(f32),
+    SetRate(Rate),
     Shutdown,
 }
 
@@ -134,11 +137,12 @@ fn audio_thread(
 
     let mixer = stream.mixer().clone();
     let eq_params = Arc::new(Mutex::new(eq));
+    let rate = Arc::new(Mutex::new(Rate::default()));
+    let position_ms = Arc::new(AtomicU64::new(0));
     let mut player: Option<Player> = None;
     let mut duration_ms = 0u64;
     let mut paused = false;
     let mut ended_reported = false;
-    let mut speed = 1.0f32;
     let mut last_publish = Instant::now();
 
     if let Ok(mut snap) = snapshot.lock() {
@@ -162,7 +166,15 @@ fn audio_thread(
                 } => {
                     player = None;
                     ended_reported = false;
-                    match open_player(&mixer, &path, eq_params.clone(), volume, speed) {
+                    position_ms.store(start_ms, Ordering::Relaxed);
+                    match open_player(
+                        &mixer,
+                        &path,
+                        eq_params.clone(),
+                        rate.clone(),
+                        position_ms.clone(),
+                        volume,
+                    ) {
                         Ok(p) => {
                             if start_ms > 0 {
                                 if let Err(err) = p.try_seek(Duration::from_millis(start_ms)) {
@@ -238,6 +250,7 @@ fn audio_thread(
                 AudioCmd::Stop => {
                     player = None;
                     paused = false;
+                    position_ms.store(0, Ordering::Relaxed);
                     if let Ok(mut snap) = snapshot.lock() {
                         snap.playing = false;
                         snap.position_ms = 0;
@@ -250,8 +263,11 @@ fn audio_thread(
                             let _ = events.send(AudioEvent::Error(format!(
                                 "Не удалось перемотать: {err}"
                             )));
-                        } else if let Ok(mut snap) = snapshot.lock() {
-                            snap.position_ms = ms;
+                        } else {
+                            position_ms.store(ms, Ordering::Relaxed);
+                            if let Ok(mut snap) = snapshot.lock() {
+                                snap.position_ms = ms;
+                            }
                         }
                     }
                 }
@@ -269,10 +285,9 @@ fn audio_thread(
                         *params = settings;
                     }
                 }
-                AudioCmd::SetSpeed(v) => {
-                    speed = v.clamp(0.5, 2.0);
-                    if let Some(p) = &player {
-                        p.set_speed(speed);
+                AudioCmd::SetRate(value) => {
+                    if let Ok(mut params) = rate.lock() {
+                        *params = value.clamped();
                     }
                 }
                 AudioCmd::Shutdown => break,
@@ -282,6 +297,7 @@ fn audio_thread(
         if let Some(p) = &player {
             if p.empty() && !ended_reported {
                 ended_reported = true;
+                position_ms.store(duration_ms, Ordering::Relaxed);
                 let _ = events.send(AudioEvent::TrackEnded);
                 if let Ok(mut snap) = snapshot.lock() {
                     snap.playing = false;
@@ -289,7 +305,7 @@ fn audio_thread(
                 }
                 player = None;
             } else if !p.empty() {
-                let pos = p.get_pos().as_millis().min(u64::MAX as u128) as u64;
+                let pos = position_ms.load(Ordering::Relaxed);
                 if last_publish.elapsed() >= Duration::from_millis(200) {
                     last_publish = Instant::now();
                     if let Ok(mut snap) = snapshot.lock() {
@@ -311,17 +327,22 @@ fn open_player(
     mixer: &rodio::mixer::Mixer,
     path: &std::path::Path,
     eq: Arc<Mutex<EqSettings>>,
+    rate: Arc<Mutex<Rate>>,
+    position_ms: Arc<AtomicU64>,
     volume: f32,
-    speed: f32,
 ) -> Result<Player, String> {
     let file = File::open(path).map_err(|err| format!("Не удалось открыть файл: {err}"))?;
     let decoder = Decoder::new(BufReader::new(file))
         .map_err(|err| format!("Не удалось декодировать: {err}"))?;
-    let source = EqSource::new(decoder, eq);
+    // Same chain shape as Android: stretcher -> equalizer -> limiter.
+    // Tempo and pitch are applied by Signalsmith instead of rodio's resampler,
+    // so changing speed no longer shifts the pitch.
+    let stretched = StretchSource::new(decoder, rate, position_ms);
+    let equalized = EqSource::new(stretched, eq);
+    let limited = LimiterSource::new(equalized);
     let player = Player::connect_new(mixer);
     player.set_volume(volume);
-    player.set_speed(speed);
-    player.append(source);
+    player.append(limited);
     Ok(player)
 }
 
@@ -351,7 +372,7 @@ impl Biquad {
         let y = self.b0 * x + self.z1;
         self.z1 = self.b1 * x - self.a1 * y + self.z2;
         self.z2 = self.b2 * x - self.a2 * y;
-        y.clamp(-8.0, 8.0)
+        y
     }
 
     fn peaking(fs: f32, freq: f32, q: f32, db: f32) -> Self {

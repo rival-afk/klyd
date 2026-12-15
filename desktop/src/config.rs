@@ -13,7 +13,10 @@ pub struct Config {
     pub music_dir: Option<PathBuf>,
     pub theme_dark: bool,
     pub volume: f32,
+    /// Playback tempo factor: 1.0 = original length, 0.5 = half speed.
     pub speed: f32,
+    /// Independent pitch shift in semitones, -12..=12.
+    pub pitch_semitones: f32,
     pub repeat: RepeatMode,
     pub shuffle: bool,
     pub eq: EqSettings,
@@ -38,6 +41,7 @@ impl Default for Config {
             theme_dark: true,
             volume: 0.8,
             speed: 1.0,
+            pitch_semitones: 0.0,
             repeat: RepeatMode::Off,
             shuffle: false,
             eq: EqSettings::default(),

@@ -6,6 +6,7 @@ use crate::library::{self, ScanEvent, ScanHandle};
 use crate::lyrics::{self, LyricLine, Lyrics};
 use crate::model::{fmt_long, fmt_time, Queue, Scope, ScopeState, Track};
 use crate::stats;
+use crate::stretch::Rate;
 use crate::ui::{
     icons::{self, Icon},
     theme::{self, Palette},
@@ -188,7 +189,10 @@ impl KlydApp {
         }
         let (tx, rx) = unbounded();
         let audio = AudioHandle::spawn(cfg.volume, cfg.eq.clone());
-        audio.send(AudioCmd::SetSpeed(cfg.speed));
+        audio.send(AudioCmd::SetRate(Rate {
+            speed: cfg.speed,
+            pitch_semitones: cfg.pitch_semitones,
+        }));
         let music_dir_edit = cfg.music_dir().display().to_string();
         let consent_open = !cfg.stats_consent_asked;
         let mut app = Self {
@@ -2101,16 +2105,29 @@ impl KlydApp {
                         self.cfg_dirty = true;
                     }
                     let mut speed = self.cfg.speed;
-                    if ui
+                    let mut pitch = self.cfg.pitch_semitones;
+                    let speed_changed = ui
                         .add(
-                            egui::Slider::new(&mut speed, 0.75..=1.5)
+                            egui::Slider::new(&mut speed, 0.10..=1.90)
                                 .text("Скорость")
                                 .step_by(0.05),
                         )
-                        .changed()
-                    {
+                        .changed();
+                    let pitch_changed = ui
+                        .add(
+                            egui::Slider::new(&mut pitch, -12.0..=12.0)
+                                .text("Тон")
+                                .suffix(" полутона")
+                                .step_by(0.1),
+                        )
+                        .changed();
+                    if speed_changed || pitch_changed {
                         self.cfg.speed = speed;
-                        self.audio.send(AudioCmd::SetSpeed(speed));
+                        self.cfg.pitch_semitones = pitch;
+                        self.audio.send(AudioCmd::SetRate(Rate {
+                            speed,
+                            pitch_semitones: pitch,
+                        }));
                         self.cfg_dirty = true;
                     }
                     egui::ComboBox::from_id_salt("repeat_mode")
@@ -2256,17 +2273,17 @@ impl KlydApp {
             ui.add_space(4.0);
             ui.add_enabled_ui(self.cfg.eq.enabled, |ui| {
                 ui.add(
-                    egui::Slider::new(&mut self.cfg.eq.preamp_db, -12.0..=12.0)
+                    egui::Slider::new(&mut self.cfg.eq.preamp_db, -15.0..=15.0)
                         .text("Предусиление")
                         .suffix(" дБ"),
                 );
                 ui.add(
-                    egui::Slider::new(&mut self.cfg.eq.bass_db, -12.0..=12.0)
+                    egui::Slider::new(&mut self.cfg.eq.bass_db, -15.0..=15.0)
                         .text("Низкие")
                         .suffix(" дБ"),
                 );
                 ui.add(
-                    egui::Slider::new(&mut self.cfg.eq.treble_db, -12.0..=12.0)
+                    egui::Slider::new(&mut self.cfg.eq.treble_db, -15.0..=15.0)
                         .text("Высокие")
                         .suffix(" дБ"),
                 );
@@ -2274,7 +2291,7 @@ impl KlydApp {
                 let labels = ["60", "150", "400", "1k", "2k", "4k", "8k", "16k"];
                 for (index, label) in labels.iter().enumerate() {
                     ui.add(
-                        egui::Slider::new(&mut self.cfg.eq.bands_db[index], -12.0..=12.0)
+                        egui::Slider::new(&mut self.cfg.eq.bands_db[index], -15.0..=15.0)
                             .text(format!("{label} Гц"))
                             .show_value(true),
                     );

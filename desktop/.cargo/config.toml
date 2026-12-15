@@ -1,8 +1,15 @@
 [target.x86_64-pc-windows-gnu]
 linker = "x86_64-w64-mingw32-gcc"
 ar = "x86_64-w64-mingw32-ar"
-rustflags = ["-C", "target-feature=+crt-static"]
+rustflags = [
+    "-C", "target-feature=+crt-static",
+    "-C", "link-arg=-static-libgcc",
+]
 
 [target.x86_64-pc-windows-msvc]
 # Used only when building on Windows itself. Keeps the release self-contained.
 rustflags = ["-C", "target-feature=+crt-static"]
+
+[env]
+CXX_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-g++"
+AR_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-ar"

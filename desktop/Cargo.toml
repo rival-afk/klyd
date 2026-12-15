@@ -48,6 +48,9 @@ ureq = { version = "3", default-features = false, features = [
 ] }
 walkdir = "2"
 
+[build-dependencies]
+cc = "1"
+
 [profile.release]
 opt-level = "s"
 lto = "thin"

@@ -5,10 +5,12 @@ mod audio;
 mod config;
 mod db;
 mod library;
+mod limiter;
 mod logging;
 mod lyrics;
 mod model;
 mod stats;
+mod stretch;
 mod ui;
 
 use eframe::egui;
