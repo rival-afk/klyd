@@ -51,6 +51,9 @@ fi
 git add "$GRADLE_FILE"
 if [[ -f desktop/Cargo.toml ]]; then
     git add desktop/Cargo.toml
+    if [[ -f desktop/Cargo.lock ]]; then
+        git add desktop/Cargo.lock
+    fi
 fi
 git -c user.name='rival-afk' \
     -c user.email='rival-afk@users.noreply.github.com' \
