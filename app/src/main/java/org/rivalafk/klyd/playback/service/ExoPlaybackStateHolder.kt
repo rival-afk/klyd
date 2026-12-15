@@ -64,6 +64,7 @@ import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.music.MusicRepository
 import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
+import org.rivalafk.klyd.playback.audio.LimiterAudioProcessor
 import org.rivalafk.klyd.playback.audio.LiveSpectrum
 import org.rivalafk.klyd.playback.audio.SpectrumCaptureAudioProcessor
 import org.rivalafk.klyd.playback.audio.TimeStretchAudioProcessor
@@ -848,6 +849,8 @@ class ExoPlaybackStateHolder(
                             ),
                             arrayOf<AudioProcessor>(
                                 equalizerProcessor,
+                                // MSC order: equalizer, then its export limiter.
+                                LimiterAudioProcessor(),
                                 SpectrumCaptureAudioProcessor(),
                             ),
                             SilenceSkippingAudioProcessor(),

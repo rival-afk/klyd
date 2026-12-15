@@ -31,7 +31,9 @@ import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
  * Music Speed Changer runs its equalizer *after* the time/pitch stretcher and
  * immediately before the export limiter. Keeping the same order matters because
  * the stretcher's phase decisions are made on the un-equalized signal and the
- * EQ then shapes the stretched output.
+ * EQ then shapes the stretched output. [LimiterAudioProcessor] mirrors MSC's
+ * 0.988553 ceiling / 5 ms look-ahead / 200 ms release so boosted bands cannot
+ * clip the output.
  */
 @UnstableApi
 class KlydAudioProcessorChain(
