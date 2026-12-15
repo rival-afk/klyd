@@ -69,8 +69,10 @@ object LyricsRepository {
                 return@withContext cache[key]
             }
             val result =
-                fetchLrclib(title, artist, durationMs) ?: fetchGenius(title, artist)
-            cache[key] = result
+                fetchLrclib(title, artist, durationMs)
+                    ?: fetchGenius(title, artist)
+                    ?: fetchLyricsOvh(title, artist)
+            if (result != null) cache[key] = result else cache.remove(key)
             result
         }
 
@@ -103,10 +105,12 @@ object LyricsRepository {
 
     private fun fetchLrclib(title: String, artist: String, durationMs: Long): LyricsResult? {
         val durationSec = (durationMs / 1000).takeIf { it > 0 }
+        val searchTitle = searchableTitle(title)
+        val searchArtist = primaryArtist(artist)
         val exactParams =
             buildList {
                 add("track_name=${encode(title)}")
-                add("artist_name=${encode(artist)}")
+                if (searchArtist.isNotBlank()) add("artist_name=${encode(searchArtist)}")
                 if (durationSec != null) add("duration=$durationSec")
             }
         val exact = getJson("https://lrclib.net/api/get?${exactParams.joinToString("&")}")
@@ -114,13 +118,17 @@ object LyricsRepository {
         val candidates = mutableListOf<JSONObject>()
         if (exact != null) candidates += exact
         if (candidates.none { !it.optString("syncedLyrics").isNullOrBlank() }) {
-            val searchParams =
+            val queries =
                 buildList {
-                    add("track_name=${encode(cleanTitle(title))}")
-                    add("artist_name=${encode(artist)}")
+                    if (searchTitle.isNotBlank()) add("track_name=${encode(searchTitle)}")
+                    if (searchArtist.isNotBlank()) add("artist_name=${encode(searchArtist)}")
                 }
             val array =
-                getJsonArray("https://lrclib.net/api/search?${searchParams.joinToString("&")}")
+                if (queries.isEmpty()) {
+                    null
+                } else {
+                    getJsonArray("https://lrclib.net/api/search?${queries.joinToString("&")}")
+                }
             if (array != null) {
                 for (i in 0 until array.length()) {
                     val candidate = array.optJSONObject(i) ?: continue
@@ -133,7 +141,10 @@ object LyricsRepository {
 
         val best =
             candidates
-                .filter { !it.optString("plainLyrics").isNullOrBlank() || !it.optString("syncedLyrics").isNullOrBlank() }
+                .filter {
+                    !it.optString("plainLyrics").isNullOrBlank() ||
+                        !it.optString("syncedLyrics").isNullOrBlank()
+                }
                 .maxByOrNull { candidateScore(it, title, artist, durationSec) }
                 ?: return null
         if (best.optBoolean("instrumental", false)) {
@@ -158,7 +169,7 @@ object LyricsRepository {
     }
 
     private fun candidateMatches(candidate: JSONObject, title: String): Boolean {
-        val wantedTitle = normalize(cleanTitle(title))
+        val wantedTitle = normalize(searchableTitle(title))
         if (wantedTitle.isEmpty()) return true
         val candidateTitle = normalize(candidate.optString("trackName"))
         return candidateTitle.isNotEmpty() &&
@@ -175,8 +186,8 @@ object LyricsRepository {
         if (!candidate.optString("syncedLyrics").isNullOrBlank()) score += 100
         val candidateTitle = normalize(candidate.optString("trackName"))
         val candidateArtist = normalize(candidate.optString("artistName"))
-        val wantedTitle = normalize(cleanTitle(title))
-        val wantedArtist = normalize(artist)
+        val wantedTitle = normalize(searchableTitle(title))
+        val wantedArtist = normalize(primaryArtist(artist))
         if (candidateTitle == wantedTitle) score += 40
         else if (candidateTitle.contains(wantedTitle) || wantedTitle.contains(candidateTitle)) {
             score += 20
@@ -202,7 +213,9 @@ object LyricsRepository {
     // --- Genius ---------------------------------------------------------------------------
 
     private fun fetchGenius(title: String, artist: String): LyricsResult? {
-        val query = encode("$title $artist")
+        val queryTitle = searchableTitle(title)
+        val queryArtist = primaryArtist(artist)
+        val query = encode(if (queryArtist.isBlank()) queryTitle else "$queryTitle $queryArtist")
         val search = getJson("https://genius.com/api/search/multi?q=$query") ?: return null
         val sections = search.optJSONObject("response")?.optJSONArray("sections") ?: return null
 
@@ -210,7 +223,8 @@ object LyricsRepository {
         var bestScore = Int.MIN_VALUE
         for (i in 0 until sections.length()) {
             val section = sections.optJSONObject(i) ?: continue
-            if (section.optString("type") != "song") continue
+            val sectionType = section.optString("type")
+            if (sectionType != "song" && sectionType != "top_hit") continue
             val hits = section.optJSONArray("hits") ?: continue
             for (j in 0 until hits.length()) {
                 val result = hits.optJSONObject(j)?.optJSONObject("result") ?: continue
@@ -232,12 +246,28 @@ object LyricsRepository {
         return LyricsResult("Genius", false, lines)
     }
 
+    /**
+     * Last-resort plain-text provider. It is not synchronized, but it keeps lyric search useful
+     * for tracks that LRCLIB does not index and that Genius cannot serve.
+     */
+    private fun fetchLyricsOvh(title: String, artist: String): LyricsResult? {
+        val song = searchableTitle(title)
+        val singer = primaryArtist(artist)
+        if (song.isBlank() || singer.isBlank()) return null
+        val json = getJson("https://api.lyrics.ovh/v1/${encode(singer)}/${encode(song)}") ?: return null
+        val raw = json.optString("lyrics")
+        if (raw.isBlank()) return null
+        val lines = parsePlain(raw)
+        if (lines.isEmpty()) return null
+        return LyricsResult("Lyrics.ovh", false, lines)
+    }
+
     private fun geniusScore(result: JSONObject, title: String, artist: String): Int {
         var score = 0
         val resultTitle = normalize(result.optString("title"))
         val resultArtist = normalize(result.optString("artist_names"))
-        val wantedTitle = normalize(cleanTitle(title))
-        val wantedArtist = normalize(artist)
+        val wantedTitle = normalize(searchableTitle(title))
+        val wantedArtist = normalize(primaryArtist(artist))
         if (resultTitle == wantedTitle) score += 40
         else if (resultTitle.contains(wantedTitle) || wantedTitle.contains(resultTitle)) score += 20
         if (resultArtist.contains(wantedArtist) || wantedArtist.contains(resultArtist)) score += 30
@@ -330,6 +360,27 @@ object LyricsRepository {
             .map(String::trim)
             .filter { it.isNotEmpty() }
             .map { LyricLine(null, it) }
+
+    /** A search-friendly title: strips bracketed suffixes such as "(sped up)" or export tags. */
+    private fun searchableTitle(title: String): String {
+        val cleaned = cleanTitle(title)
+        val withoutBrackets =
+            cleaned.replace(Regex("""\s*[\(\[][^)\]]*[)\)]"""), " ").trim()
+        return withoutBrackets.ifBlank { cleaned }
+    }
+
+    /** Artist name used for text search; never an Android placeholder. */
+    private fun primaryArtist(artist: String): String {
+        val first =
+            artist
+                .substringBefore(',')
+                .substringBefore('&')
+                .split(Regex("(?i)\\s+(feat|ft)\\b"), limit = 2)
+                .firstOrNull()
+                .orEmpty()
+                .trim()
+        return first.takeUnless { it.isBlank() || it.equals("<unknown>", true) }.orEmpty()
+    }
 
     private fun cleanTitle(title: String): String =
         title

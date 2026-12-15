@@ -51,9 +51,10 @@ struct StretchEngine {
         speed = std::max(0.01f, newSpeed);
         pitch = std::max(0.01f, newPitch);
         stretch.setTransposeFactor(pitch);
-        // Keep the singer's formants in place when pitch is shifted. At pitch == 1 this is a
-        // no-op, so normal tempo changes cost nothing extra.
-        stretch.setFormantFactor(1.0f, std::fabs(pitch - 1.0f) > 0.0001f);
+        // Music Speed Changer applies pitch shifting without formant correction
+        // when its formant slider is at 0. Keep the same behavior so the same
+        // pitch setting produces the same vocal character.
+        stretch.setFormantFactor(1.0f, false);
     }
 };
 

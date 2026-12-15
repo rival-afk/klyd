@@ -25,6 +25,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import javax.inject.Inject
 import kotlin.math.pow
 import org.rivalafk.klyd.playback.PlaybackSettings
@@ -54,6 +55,7 @@ constructor(
     private val gainLock = Any()
     private val period = Timeline.Period()
     private val window = Timeline.Window()
+    @Volatile private var pcmFloat = false
 
     fun attach() {
         playbackSettings.registerListener(this)
@@ -167,15 +169,12 @@ constructor(
     override fun onConfigure(
         inputAudioFormat: AudioProcessor.AudioFormat,
     ): AudioProcessor.AudioFormat {
-        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) {
-            // AudioProcessor is only provided 16-bit PCM audio data, so that's the only
-            // encoding we need to check for.
-            // TODO: Convert to a low-level audio processor capable of handling any kind of
-            //  PCM data, once ExoPlayer can support it.
-            return inputAudioFormat
+        when (inputAudioFormat.encoding) {
+            C.ENCODING_PCM_16BIT -> pcmFloat = false
+            C.ENCODING_PCM_FLOAT -> pcmFloat = true
+            else -> throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
-
-        throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
+        return inputAudioFormat
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -189,6 +188,11 @@ constructor(
             // isActive is technically a much better way of doing a no-op like this, but since
             // the adjustment can change during playback I'm largely forced to do this.
             buffer.put(inputBuffer.slice())
+        } else if (pcmFloat) {
+            val view = inputBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+            for (i in pos until limit step 4) {
+                buffer.putFloat(view.getFloat(i) * volume)
+            }
         } else {
             for (i in pos until limit step 2) {
                 // 16-bit PCM audio, deserialize a little-endian short.

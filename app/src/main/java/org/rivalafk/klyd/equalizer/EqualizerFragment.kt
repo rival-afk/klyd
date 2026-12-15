@@ -147,8 +147,8 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
                 showValueDialog(
                     title = getString(BAND_LABELS[index]),
                     current = progressToGain(seek.progress),
-                    min = -12f,
-                    max = 12f,
+                    min = -15f,
+                    max = 15f,
                     unit = getString(R.string.lbl_db),
                 ) { newValue ->
                     activateEqualizer()
@@ -325,14 +325,14 @@ class EqualizerFragment : ViewBindingFragment<FragmentEqualizerBinding>() {
         }
 
     private fun gainToProgress(gain: Float) =
-        (((gain.coerceIn(-12f, 12f) + 12f) / 24f) * BAND_MAX_PROGRESS).roundToInt()
+        (((gain.coerceIn(-15f, 15f) + 15f) / 30f) * BAND_MAX_PROGRESS).roundToInt()
 
     private fun progressToGain(progress: Int) =
-        (progress.toFloat() / BAND_MAX_PROGRESS * 24f) - 12f
+        (progress.toFloat() / BAND_MAX_PROGRESS * 30f) - 15f
 
     private companion object {
         const val BAND_COUNT = 8
-        const val BAND_MAX_PROGRESS = 240
+        const val BAND_MAX_PROGRESS = 300
         val BAND_LABELS =
             intArrayOf(
                 R.string.set_eq_band_60,

@@ -844,9 +844,11 @@ class ExoPlaybackStateHolder(
                     .setAudioProcessorChain(
                         KlydAudioProcessorChain(
                             arrayOf<AudioProcessor>(
-                                SpectrumCaptureAudioProcessor(),
-                                equalizerProcessor,
                                 replayGainProcessor,
+                            ),
+                            arrayOf<AudioProcessor>(
+                                equalizerProcessor,
+                                SpectrumCaptureAudioProcessor(),
                             ),
                             SilenceSkippingAudioProcessor(),
                             stretcher,

@@ -75,7 +75,7 @@
 
             <org.rivalafk.klyd.playback.ui.button.WidthFixMaterialButton
                 android:id="@+id/playback_secondary_action"
-                style="@style/Widget.Material3Expressive.Button.IconButton.Outlined"
+                style="@style/Widget.Klyd.Button.Playback.Bar"
                 app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

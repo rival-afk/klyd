@@ -26,16 +26,24 @@ import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 
 /**
  * Media3 audio chain that replaces ExoPlayer's built-in Sonic stretcher with
- * [TimeStretchAudioProcessor]. User processors (EQ, ReplayGain) still run first.
+ * [TimeStretchAudioProcessor].
+ *
+ * Music Speed Changer runs its equalizer *after* the time/pitch stretcher and
+ * immediately before the export limiter. Keeping the same order matters because
+ * the stretcher's phase decisions are made on the un-equalized signal and the
+ * EQ then shapes the stretched output.
  */
 @UnstableApi
 class KlydAudioProcessorChain(
-    userProcessors: Array<AudioProcessor>,
+    preProcessors: Array<AudioProcessor>,
+    postProcessors: Array<AudioProcessor>,
     private val silenceSkippingProcessor: SilenceSkippingAudioProcessor,
     private val stretcher: TimeStretchAudioProcessor,
 ) : AudioProcessorChain {
     private val processors =
-        userProcessors + arrayOf<AudioProcessor>(silenceSkippingProcessor, stretcher)
+        preProcessors +
+            arrayOf<AudioProcessor>(silenceSkippingProcessor, stretcher) +
+            postProcessors
 
     override fun getAudioProcessors(): Array<AudioProcessor> = processors
 

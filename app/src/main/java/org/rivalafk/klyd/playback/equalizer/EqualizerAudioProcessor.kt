@@ -27,12 +27,26 @@ import javax.inject.Inject
 import kotlin.math.PI
 import kotlin.math.log10
 import kotlin.math.cos
+import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sinh
 import kotlin.math.sqrt
 
 /** Center frequencies of the eight equalizer bands, in Hz. */
 val EqualizerFrequencies = floatArrayOf(60f, 150f, 400f, 1000f, 2000f, 4000f, 8000f, 16000f)
+
+/** MSC-style bandwidth of each band in octaves: log2(nextBand / band), last -> 20 kHz. */
+val EqualizerBandwidths = floatArrayOf(
+    ln(150f / 60f) / ln(2f),
+    ln(400f / 150f) / ln(2f),
+    ln(1000f / 400f) / ln(2f),
+    ln(2000f / 1000f) / ln(2f),
+    ln(4000f / 2000f) / ln(2f),
+    ln(8000f / 4000f) / ln(2f),
+    ln(16000f / 8000f) / ln(2f),
+    ln(20000f / 16000f) / ln(2f),
+)
 
 /** A snapshot of the user's equalizer configuration. */
 data class EqualizerConfig(
@@ -134,11 +148,21 @@ constructor() : BaseAudioProcessor() {
         private val preamp = 10f.pow(config.preampDb / 20f)
 
         init {
+            // Music Speed Changer has no separate bass/treble shelves: its low
+            // and high controls are the 60 Hz and 16 kHz equalizer bands. Klyd
+            // keeps the convenience sliders, so fold them into those bands
+            // instead of adding shelf filters that MSC does not have.
+            val gains = combinedBands(config)
             val coefficients = mutableListOf<Coefficients>()
-            coefficients.add(lowShelf(120f, sampleRate, config.bassDb))
-            coefficients.add(highShelf(5000f, sampleRate, config.trebleDb))
             EqualizerFrequencies.forEachIndexed { index, frequency ->
-                coefficients.add(peaking(frequency, sampleRate, config.bands.getOrElse(index) { 0f }))
+                coefficients.add(
+                    peaking(
+                        frequency,
+                        EqualizerBandwidths[index],
+                        sampleRate,
+                        gains[index],
+                    )
+                )
             }
             filters =
                 Array(channels) {
@@ -216,12 +240,16 @@ constructor() : BaseAudioProcessor() {
         ): FloatArray {
             // A disabled EQ applies no DSP, so its response is a flat 0 dB line.
             if (!config.enabled) return FloatArray(frequencies.size)
+            val gains = combinedBands(config)
             val coefficients = mutableListOf<Coefficients>()
-            coefficients.add(lowShelf(120f, sampleRate, config.bassDb))
-            coefficients.add(highShelf(5000f, sampleRate, config.trebleDb))
             EqualizerFrequencies.forEachIndexed { index, frequency ->
                 coefficients.add(
-                    peaking(frequency, sampleRate, config.bands.getOrElse(index) { 0f })
+                    peaking(
+                        frequency,
+                        EqualizerBandwidths[index],
+                        sampleRate,
+                        gains[index],
+                    )
                 )
             }
             val gain = 10f.pow(config.preampDb / 20f)
@@ -245,11 +273,32 @@ constructor() : BaseAudioProcessor() {
             }
         }
 
-        /** RBJ peaking EQ with a fixed Q of 1.0. */
-        private fun peaking(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
+        private fun combinedBands(config: EqualizerConfig): FloatArray {
+            val gains = FloatArray(EqualizerFrequencies.size) { index ->
+                config.bands.getOrElse(index) { 0f }
+            }
+            gains[0] += config.bassDb
+            gains[gains.lastIndex] += config.trebleDb
+            return gains
+        }
+
+        /**
+         * RBJ peaking EQ with an octave bandwidth, matching Music Speed Changer's
+         * NBandEQ. The bandwidth of each band is log2(nextBand / thisBand), with
+         * 20 kHz as the upper edge of the last band.
+         */
+        private fun peaking(
+            frequency: Float,
+            bandwidthOctaves: Float,
+            sampleRate: Float,
+            gainDb: Float,
+        ): Coefficients {
             if (gainDb == 0f || frequency >= sampleRate / 2f) return Coefficients.IDENTITY
             val w0 = 2.0 * PI * frequency / sampleRate
-            val alpha = sin(w0) / 2.0 // Q = 1.0
+            val sinW0 = sin(w0)
+            val alpha =
+                sinW0 *
+                    sinh(ln(2.0) / 2.0 * bandwidthOctaves * w0 / sinW0)
             val a = 10.0.pow(gainDb / 40.0)
             val c = cos(w0)
             val b0 = 1.0 + alpha * a
@@ -267,49 +316,6 @@ constructor() : BaseAudioProcessor() {
             )
         }
 
-        /** RBJ low shelf, slope S = 1.0. */
-        private fun lowShelf(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
-            if (gainDb == 0f || frequency >= sampleRate / 2f) return Coefficients.IDENTITY
-            val w0 = 2.0 * PI * frequency / sampleRate
-            val c = cos(w0)
-            val a = 10.0.pow(gainDb / 40.0)
-            // Shelf slope S = 1: alpha = sin(w0)/2 * sqrt((A + 1/A) * (1/S - 1) + 2).
-            val alpha = sin(w0) / 2.0 * sqrt(2.0)
-            val b0 = a * ((a + 1.0) - (a - 1.0) * c + 2.0 * sqrt(a) * alpha)
-            val b1 = 2.0 * a * ((a - 1.0) - (a + 1.0) * c)
-            val b2 = a * ((a + 1.0) - (a - 1.0) * c - 2.0 * sqrt(a) * alpha)
-            val a0 = (a + 1.0) + (a - 1.0) * c + 2.0 * sqrt(a) * alpha
-            val a1 = -2.0 * ((a - 1.0) + (a + 1.0) * c)
-            val a2 = (a + 1.0) + (a - 1.0) * c - 2.0 * sqrt(a) * alpha
-            return Coefficients(
-                (b0 / a0).toFloat(),
-                (b1 / a0).toFloat(),
-                (b2 / a0).toFloat(),
-                (a1 / a0).toFloat(),
-                (a2 / a0).toFloat(),
-            )
-        }
 
-        /** RBJ high shelf, slope S = 1.0. */
-        private fun highShelf(frequency: Float, sampleRate: Float, gainDb: Float): Coefficients {
-            if (gainDb == 0f || frequency >= sampleRate / 2f) return Coefficients.IDENTITY
-            val w0 = 2.0 * PI * frequency / sampleRate
-            val c = cos(w0)
-            val a = 10.0.pow(gainDb / 40.0)
-            val alpha = sin(w0) / 2.0 * sqrt(2.0)
-            val b0 = a * ((a + 1.0) + (a - 1.0) * c + 2.0 * sqrt(a) * alpha)
-            val b1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * c)
-            val b2 = a * ((a + 1.0) + (a - 1.0) * c - 2.0 * sqrt(a) * alpha)
-            val a0 = (a + 1.0) - (a - 1.0) * c + 2.0 * sqrt(a) * alpha
-            val a1 = 2.0 * ((a - 1.0) - (a + 1.0) * c)
-            val a2 = (a + 1.0) - (a - 1.0) * c - 2.0 * sqrt(a) * alpha
-            return Coefficients(
-                (b0 / a0).toFloat(),
-                (b1 / a0).toFloat(),
-                (b2 / a0).toFloat(),
-                (a1 / a0).toFloat(),
-                (a2 / a0).toFloat(),
-            )
-        }
     }
 }

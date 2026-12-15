@@ -27,3 +27,6 @@ tmp-msc/
 
 # Logo conversion scratch
 tmp-logo/
+
+# Go stats receiver build output
+stats-server/dist/

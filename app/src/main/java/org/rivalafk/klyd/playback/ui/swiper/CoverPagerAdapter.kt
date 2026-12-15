@@ -18,32 +18,36 @@
  
 package org.rivalafk.klyd.playback.ui.swiper
 
+import android.graphics.Color
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.view.animation.DecelerateInterpolator
+import kotlin.random.Random
 import androidx.recyclerview.widget.RecyclerView
+import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.ItemCoverBinding
 import org.rivalafk.klyd.list.adapter.FlexibleListAdapter
 import org.rivalafk.klyd.list.adapter.SimpleDiffCallback
-import org.rivalafk.klyd.playback.ui.stepper.StepperOverlay
 import org.rivalafk.klyd.util.inflater
 import org.rivalafk.musikr.Song
 
 /**
- * A [FlexibleListAdapter] that hosts [CoverViewHolder]s containing a [Song]'s cover and step
- * gesture overlays.
+ * A [FlexibleListAdapter] that hosts [CoverViewHolder]s containing a [Song]'s cover and like
+ * gesture surface.
  *
- * @param listener The [StepperOverlay.Listener] that step gesture events will be forwarded to
  * @author rival-afk (rival-afk)
  */
 class CoverPagerAdapter(
-    private val listener: StepperOverlay.Listener,
     private val onLike: (Song) -> Boolean,
 ) : FlexibleListAdapter<Song, CoverViewHolder>(CoverViewHolder.DIFF_CALLBACK) {
 
     override fun onCreateViewHolder(parent: ViewGroup, pos: Int) = CoverViewHolder.from(parent)
 
     override fun onBindViewHolder(viewHolder: CoverViewHolder, pos: Int) {
-        viewHolder.bind(currentList[pos], listener, onLike)
+        viewHolder.bind(currentList[pos], onLike)
     }
 }
 
@@ -58,38 +62,58 @@ class CoverViewHolder private constructor(private val binding: ItemCoverBinding)
      * Bind new data to this instance.
      *
      * @param song The new [Song] to bind.
-     * @param listener An [StepperOverlay.Listener] to bind fast seek interactions to.
+     * @param onLike Called when the cover is double-tapped.
      */
-    fun bind(song: Song, listener: StepperOverlay.Listener, onLike: (Song) -> Boolean) {
+    fun bind(song: Song, onLike: (Song) -> Boolean) {
         binding.cover.bind(song)
-        binding.coverFastSeekOverlay.listener = listener
+        binding.coverHeartLayer.removeAllViews()
         binding.coverFastSeekOverlay.likeListener = {
-            if (onLike(song)) animateHeart()
+            if (onLike(song)) spawnHeart()
         }
-        binding.coverLikeHeart.visibility = View.GONE
-        binding.coverLikeHeart.alpha = 0f
     }
 
-    private fun animateHeart() {
-        val heart = binding.coverLikeHeart
-        heart.animate().cancel()
-        heart.visibility = View.VISIBLE
-        heart.alpha = 0f
-        heart.scaleX = 0.4f
-        heart.scaleY = 0.4f
+    private fun spawnHeart() {
+        val context = binding.root.context
+        val density = context.resources.displayMetrics.density
+        val size = (96f * density).toInt()
+        val heart =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ic_heart_24)
+                imageTintList =
+                    android.content.res.ColorStateList.valueOf(Color.WHITE)
+                contentDescription = null
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                elevation = 12f * density
+                alpha = 0f
+                scaleX = 0.42f
+                scaleY = 0.42f
+                translationX = Random.nextInt(-3, 4) * 8f * density
+                translationY = Random.nextInt(-2, 3) * 6f * density
+                rotation = Random.nextInt(-12, 13).toFloat()
+            }
+        val params = FrameLayout.LayoutParams(size, size, Gravity.CENTER)
+        binding.coverHeartLayer.addView(heart, params)
         heart
             .animate()
             .alpha(1f)
             .scaleX(1f)
             .scaleY(1f)
             .setDuration(140L)
+            .setInterpolator(DecelerateInterpolator())
             .withEndAction {
                 heart
                     .animate()
                     .alpha(0f)
+                    .translationY(heart.translationY - 28f * density)
+                    .scaleX(1.18f)
+                    .scaleY(1.18f)
                     .setStartDelay(420L)
                     .setDuration(260L)
-                    .withEndAction { heart.visibility = View.GONE }
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction {
+                        binding.coverHeartLayer.removeView(heart)
+                    }
                     .start()
             }
             .start()

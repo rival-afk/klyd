@@ -46,6 +46,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.account.AccountManager
@@ -108,6 +110,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
     private var storagePermissionLauncher: ActivityResultLauncher<String>? = null
     private var getContentLauncher: ActivityResultLauncher<String>? = null
     private var pendingImportTarget: Playlist? = null
+    private var syncPopupJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -376,12 +379,22 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         }
         state.put("files", files)
         SyncManager.start(user.cookie, state)
-        KlydPopup.show(
-            requireContext(),
-            R.string.lng_syncing,
-            showProgress = true,
-            long = true,
-        )
+        val appContext = requireContext().applicationContext
+        KlydPopup.showPersistent(appContext, R.string.lng_syncing, showProgress = true)
+        syncPopupJob?.cancel()
+        syncPopupJob =
+            requireActivity().lifecycleScope.launch {
+                val finalState = SyncManager.state.first { !it.active }
+                KlydPopup.dismiss()
+                val message = finalState.message
+                if (message.isNotBlank() && message != "Не подключено") {
+                    KlydPopup.show(
+                        appContext,
+                        message,
+                        icon = if (message == "Готово") R.drawable.ic_check_24 else null,
+                    )
+                }
+            }
     }
 
     private enum class BottomTab { MUSIC, DOWNLOADS, SETTINGS }

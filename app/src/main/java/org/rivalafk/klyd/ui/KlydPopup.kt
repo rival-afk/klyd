@@ -47,6 +47,7 @@ object KlydPopup {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var current: Toast? = null
+    private var refreshRunnable: Runnable? = null
 
     @JvmStatic
     fun show(
@@ -55,8 +56,19 @@ object KlydPopup {
         showProgress: Boolean = false,
         @DrawableRes icon: Int? = null,
         long: Boolean = false,
+        persistent: Boolean = false,
     ) {
-        show(context, context.getString(message), showProgress, icon, long)
+        show(context, context.getString(message), showProgress, icon, long, persistent)
+    }
+
+    /** Show a progress popup that stays until [dismiss] is called. */
+    @JvmStatic
+    fun showPersistent(
+        context: Context,
+        @StringRes message: Int,
+        showProgress: Boolean = true,
+    ) {
+        show(context, context.getString(message), showProgress, null, true, true)
     }
 
     @JvmStatic
@@ -66,11 +78,15 @@ object KlydPopup {
         showProgress: Boolean = false,
         @DrawableRes icon: Int? = null,
         long: Boolean = false,
+        persistent: Boolean = false,
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { show(context, message, showProgress, icon, long) }
             return
         }
+
+        refreshRunnable?.let(mainHandler::removeCallbacks)
+        refreshRunnable = null
 
         val app = context.applicationContext
         val themed = ContextThemeWrapper(app, R.style.Theme_Klyd_Mono)
@@ -127,18 +143,36 @@ object KlydPopup {
             }
         current = toast
         toast.show()
-        mainHandler.postDelayed(
-            {
-                if (current === toast) current = null
-            },
-            if (long) 4_000L else 2_500L,
-        )
+        if (persistent) {
+            val refresh =
+                object : Runnable {
+                    override fun run() {
+                        if (current === toast) {
+                            toast.show()
+                            mainHandler.postDelayed(this, REFRESH_MS)
+                        }
+                    }
+                }
+            refreshRunnable = refresh
+            mainHandler.postDelayed(refresh, REFRESH_MS)
+        } else {
+            mainHandler.postDelayed(
+                {
+                    if (current === toast) current = null
+                },
+                if (long) 4_000L else 2_500L,
+            )
+        }
     }
 
     /** Hide the current popup, if any. */
     @JvmStatic
     fun dismiss() {
+        refreshRunnable?.let(mainHandler::removeCallbacks)
+        refreshRunnable = null
         current?.cancel()
         current = null
     }
+
+    private const val REFRESH_MS = 2_800L
 }

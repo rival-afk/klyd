@@ -67,6 +67,7 @@ constructor(
     private var overflowClickListener: OnClickListener? = null
     private val actionButtons = mutableMapOf<Int, RippleFixMaterialButton>()
     @SuppressLint("RestrictedApi") private var menuBuilder = MenuBuilder(context)
+    private var centeredText = false
 
     init {
         inflatingLayout = false
@@ -119,6 +120,7 @@ constructor(
 
         val subtitleCentered =
             materialToolbarAttrs.getBoolean(MR.styleable.MaterialToolbar_subtitleCentered, false)
+        centeredText = titleCentered || subtitleCentered
         binding.toolbarSubtitle.apply {
             text = toolbarAttrs.getText(AR.styleable.Toolbar_subtitle)
             isVisible = !text.isNullOrEmpty()
@@ -261,6 +263,8 @@ constructor(
         }
 
         binding.toolbarActionGroup.isVisible = binding.toolbarActionGroup.isNotEmpty()
+        binding.toolbarBalanceSpacer.isVisible =
+            centeredText && actionItems.isEmpty() && overflowItems.isEmpty()
     }
 
     @SuppressLint("RestrictedApi")

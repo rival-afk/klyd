@@ -71,4 +71,11 @@
         android:clipToPadding="false"
         android:visibility="gone" />
 
+    <!-- Balances the navigation button when a centered toolbar has no menu actions. -->
+    <View
+        android:id="@+id/toolbar_balance_spacer"
+        android:layout_width="36dp"
+        android:layout_height="1dp"
+        android:visibility="gone" />
+
 </LinearLayout>

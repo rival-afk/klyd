@@ -475,6 +475,12 @@
         <item name="iconTint">@color/sel_control_icon</item>
         <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
         <item name="iconPadding">0dp</item>
+        <!-- Keep transport controls visually stable. Material's expressive icon
+             buttons morph their container between round, pressed and checked
+             shapes, which reads as a glitch on the play/skip row. -->
+        <item name="containerShapeDefault">@style/ShapeAppearance.Material3.Corner.Full</item>
+        <item name="containerShapePressed">@style/ShapeAppearance.Material3.Corner.Full</item>
+        <item name="containerShapeChecked">@style/ShapeAppearance.Material3.Corner.Full</item>
     </style>
 
     <style name="Widget.Klyd.Button.Playback.Plain.Primary" parent="Widget.Klyd.Button.Playback.Plain">
@@ -485,6 +491,17 @@
     <style name="Widget.Klyd.Button.Playback.PlayPause" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
         <item name="android:checkable">true</item>
         <item name="materialThemeOverlay">@style/ThemeOverlay.Klyd.Button.PrimaryTonal</item>
+        <item name="containerShapeDefault">@style/ShapeAppearance.Material3.Corner.Full</item>
+        <item name="containerShapePressed">@style/ShapeAppearance.Material3.Corner.Full</item>
+        <item name="containerShapeChecked">@style/ShapeAppearance.Material3.Corner.Full</item>
+    </style>
+
+    <style name="Widget.Klyd.Button.Playback.Bar" parent="Widget.Material3Expressive.Button.IconButton.Outlined">
+        <item name="android:checkable">true</item>
+        <item name="toggleCheckedStateOnClick">false</item>
+        <item name="containerShapeDefault">@style/ShapeAppearance.Material3.Corner.Full</item>
+        <item name="containerShapePressed">@style/ShapeAppearance.Material3.Corner.Full</item>
+        <item name="containerShapeChecked">@style/ShapeAppearance.Material3.Corner.Full</item>
     </style>
     <style name="ThemeOverlay.Klyd.Button.PrimaryTonal" parent="">
         <item name="colorContainer">?attr/colorPrimaryContainer</item>

@@ -44,8 +44,14 @@ echo "Bumping version: $CURRENT_VERSION ($CURRENT_CODE) -> $NEW_VERSION ($NEW_CO
 
 sed -i "s/versionName \"$CURRENT_VERSION\"/versionName \"$NEW_VERSION\"/" "$GRADLE_FILE"
 sed -i "s/versionCode $CURRENT_CODE/versionCode $NEW_CODE/" "$GRADLE_FILE"
+if [[ -f desktop/Cargo.toml ]]; then
+    sed -i -E "s/^version = \"[0-9]+\.[0-9]+\.[0-9]+\"/version = \"$NEW_VERSION\"/" desktop/Cargo.toml
+fi
 
 git add "$GRADLE_FILE"
+if [[ -f desktop/Cargo.toml ]]; then
+    git add desktop/Cargo.toml
+fi
 git -c user.name='rival-afk' \
     -c user.email='rival-afk@users.noreply.github.com' \
     commit -m "Release $NEW_VERSION"
@@ -63,15 +69,40 @@ APK="app/build/outputs/apk/release/app-release.apk"
 mkdir -p release
 cp "$APK" "release/klyd-$NEW_VERSION.apk"
 
+ASSETS=("release/klyd-$NEW_VERSION.apk")
+
+# Windows desktop build: one portable executable and one NSIS installer.
+# Both are attached to the same GitHub release as the Android APK.
+if [[ -f desktop/build-windows.sh && -f desktop/build-installer.sh ]]; then
+    echo "Building Windows desktop..."
+    (
+        cd desktop
+        bash build-windows.sh
+        if ! command -v makensis >/dev/null 2>&1; then
+            echo "error: NSIS is required for the Windows installer (apt install nsis)" >&2
+            exit 1
+        fi
+        bash build-installer.sh "$NEW_VERSION"
+    )
+    DESKTOP_EXE="release/klyd-$NEW_VERSION-windows-portable.exe"
+    DESKTOP_SETUP="release/klyd-$NEW_VERSION-windows-setup.exe"
+    cp "desktop/dist/klyd.exe" "$DESKTOP_EXE"
+    cp "desktop/dist/klyd-$NEW_VERSION-setup.exe" "$DESKTOP_SETUP"
+    ASSETS+=("$DESKTOP_EXE" "$DESKTOP_SETUP")
+fi
+
 PREV_TAG="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
 if [[ -n "$PREV_TAG" ]]; then
     NOTES="$(git log --pretty=format:'- %s' "$PREV_TAG"..HEAD)"
 else
     NOTES="$(git log --pretty=format:'- %s' -10)"
 fi
+if [[ ${#ASSETS[@]} -gt 1 ]]; then
+    NOTES="$NOTES"$'\n\nWindows: run the setup installer or the portable .exe (no JVM required).'
+fi
 
 echo "Publishing v$NEW_VERSION..."
-gh release create "v$NEW_VERSION" "release/klyd-$NEW_VERSION.apk" \
+gh release create "v$NEW_VERSION" "${ASSETS[@]}" \
     --title "Klyd $NEW_VERSION" \
     --notes "$NOTES"
 

@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        <org.rivalafk.klyd.ui.KlydDragHandleView
             android:id="@+id/menu_handle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
