@@ -47,6 +47,9 @@ sed -i "s/versionCode $CURRENT_CODE/versionCode $NEW_CODE/" "$GRADLE_FILE"
 if [[ -f desktop/Cargo.toml ]]; then
     sed -i -E "s/^version = \"[0-9]+\.[0-9]+\.[0-9]+\"/version = \"$NEW_VERSION\"/" desktop/Cargo.toml
 fi
+if [[ -f desktop/Cargo.lock ]]; then
+    sed -i "/^name = \"klyd\"/{n;s/^version = \"[^\"]*\"/version = \"$NEW_VERSION\"/;}" desktop/Cargo.lock
+fi
 
 git add "$GRADLE_FILE"
 if [[ -f desktop/Cargo.toml ]]; then
