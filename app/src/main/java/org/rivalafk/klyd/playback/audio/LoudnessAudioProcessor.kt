@@ -115,6 +115,10 @@ constructor(
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        if (resetRequested) {
+            resetState()
+            resetRequested = false
+        }
         val pos = inputBuffer.position()
         val limit = inputBuffer.limit()
         val byteCount = limit - pos
