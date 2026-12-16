@@ -50,6 +50,7 @@ import timber.log.Timber as L
 object StatsUploader {
     private const val ENDPOINT = "https://nolejje.rival-afk.com:8443/klyd/stats"
     private const val INTERVAL_SECONDS = 7L * 24L * 60L * 60L
+    private const val MAX_ROWS = 500
     private const val KEY_DEVICE_ID = "klyd_stats_device_id"
     private const val KEY_LAST_UPLOAD = "klyd_stats_last_upload"
 
@@ -131,6 +132,7 @@ object StatsUploader {
             val artists = JSONArray()
             artistAgg.entries
                 .sortedByDescending { it.value[0] }
+                .take(MAX_ROWS)
                 .forEach { (artist, totals) ->
                     artists.put(
                         JSONObject()
@@ -142,6 +144,7 @@ object StatsUploader {
             val playlists = JSONArray()
             playlistAgg.entries
                 .sortedByDescending { it.value[0] }
+                .take(MAX_ROWS)
                 .forEach { (playlist, totals) ->
                     playlists.put(
                         JSONObject()
@@ -150,6 +153,10 @@ object StatsUploader {
                             .put("plays", totals[1]),
                     )
                 }
+            val tracks =
+                trackAgg.values
+                    .sortedByDescending { it.getLong("seconds") }
+                    .take(MAX_ROWS)
 
             years.put(
                 JSONObject()
@@ -158,7 +165,7 @@ object StatsUploader {
                         "totals",
                         JSONObject().put("seconds", yearSeconds).put("plays", yearPlays),
                     )
-                    .put("tracks", JSONArray(trackAgg.values.toList()))
+                    .put("tracks", JSONArray(tracks))
                     .put("artists", artists)
                     .put("playlists", playlists),
             )
