@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,7 +27,7 @@ import (
 
 const (
 	maxBodyBytes = 8 << 20
-	version      = "1.0.0"
+	version      = "1.1.0"
 )
 
 var deviceRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,80}$`)
