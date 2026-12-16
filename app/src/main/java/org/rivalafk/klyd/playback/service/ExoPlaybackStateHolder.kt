@@ -66,6 +66,7 @@ import org.rivalafk.klyd.playback.PlaybackSettings
 import org.rivalafk.klyd.playback.audio.KlydAudioProcessorChain
 import org.rivalafk.klyd.playback.audio.LimiterAudioProcessor
 import org.rivalafk.klyd.playback.audio.LiveSpectrum
+import org.rivalafk.klyd.playback.audio.LoudnessAudioProcessor
 import org.rivalafk.klyd.playback.audio.SpectrumCaptureAudioProcessor
 import org.rivalafk.klyd.playback.audio.TimeStretchAudioProcessor
 import org.rivalafk.klyd.playback.equalizer.EqualizerAudioProcessor
@@ -95,6 +96,7 @@ class ExoPlaybackStateHolder(
     private val commandFactory: PlaybackCommand.Factory,
     private val replayGainProcessor: ReplayGainAudioProcessor,
     private val equalizerProcessor: EqualizerAudioProcessor,
+    private val loudnessProcessor: LoudnessAudioProcessor,
     private val musicRepository: MusicRepository,
     private val imageSettings: ImageSettings,
 ) :
@@ -124,6 +126,7 @@ class ExoPlaybackStateHolder(
         musicRepository.addUpdateListener(this)
         player.addListener(this)
         replayGainProcessor.attach()
+        loudnessProcessor.attach()
         applyEqualizer()
         applyPlaybackRate()
         playbackSettings.registerListener(this)
@@ -156,6 +159,7 @@ class ExoPlaybackStateHolder(
         musicRepository.removeUpdateListener(this)
         player.removeListener(this)
         replayGainProcessor.release()
+        loudnessProcessor.release()
         imageSettings.unregisterListener(this)
         playbackSettings.unregisterListener(this)
         player.release()
@@ -835,6 +839,7 @@ class ExoPlaybackStateHolder(
         private val mediaSourceFactory: MediaSource.Factory,
         private val replayGainProcessor: ReplayGainAudioProcessor,
         private val equalizerProcessor: EqualizerAudioProcessor,
+        private val loudnessProcessor: LoudnessAudioProcessor,
         private val musicRepository: MusicRepository,
         private val imageSettings: ImageSettings,
     ) {
@@ -849,7 +854,9 @@ class ExoPlaybackStateHolder(
                             ),
                             arrayOf<AudioProcessor>(
                                 equalizerProcessor,
-                                // MSC order: equalizer, then its export limiter.
+                                // Adaptive loudness sees the equalized signal,
+                                // then the MSC-style limiter is the final guard.
+                                loudnessProcessor,
                                 LimiterAudioProcessor(),
                                 SpectrumCaptureAudioProcessor(),
                             ),
@@ -897,6 +904,7 @@ class ExoPlaybackStateHolder(
                 commandFactory,
                 replayGainProcessor,
                 equalizerProcessor,
+                loudnessProcessor,
                 musicRepository,
                 imageSettings,
             )

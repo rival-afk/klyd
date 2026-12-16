@@ -31,6 +31,12 @@
 
     <PreferenceCategory android:title="@string/set_replay_gain">
 
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:key="@string/set_key_loudness_enabled"
+            app:summary="@string/set_loudness_desc"
+            app:title="@string/set_loudness" />
+
         <org.rivalafk.klyd.settings.ui.IntListPreference
             app:defaultValue="@integer/replay_gain_dynamic"
             app:entries="@array/entries_replay_gain"

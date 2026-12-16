@@ -43,6 +43,11 @@ interface PlaybackSettings : Settings<PlaybackSettings.Listener> {
     val replayGainMode: ReplayGainMode
     /** The current ReplayGain pre-amp configuration. */
     var replayGainPreAmp: ReplayGainPreAmp
+    /**
+     * Whether the adaptive loudness normalizer is engaged. When it is on,
+     * ReplayGain is bypassed so the two systems do not fight each other.
+     */
+    val loudnessEnabled: Boolean
     /** How to play a song from a general list of songs, specified by [PlaySong] */
     val playInListWith: PlaySong
     /**
@@ -79,6 +84,9 @@ interface PlaybackSettings : Settings<PlaybackSettings.Listener> {
     interface Listener {
         /** Called when one of the ReplayGain configurations have changed. */
         fun onReplayGainSettingsChanged() {}
+
+        /** Called when the adaptive loudness normalizer was toggled. */
+        fun onLoudnessSettingsChanged() {}
 
         /** Called when [barAction] has changed. */
         fun onBarActionChanged() {}
@@ -142,6 +150,13 @@ class PlaybackSettingsImpl @Inject constructor(@ApplicationContext context: Cont
                 apply()
             }
         }
+
+    override val loudnessEnabled: Boolean
+        get() =
+            sharedPreferences.getBoolean(
+                getString(R.string.set_key_loudness_enabled),
+                true,
+            )
 
     override val keepShuffle: Boolean
         get() = sharedPreferences.getBoolean(getString(R.string.set_key_keep_shuffle), true)
@@ -274,6 +289,12 @@ class PlaybackSettingsImpl @Inject constructor(@ApplicationContext context: Cont
             getString(R.string.set_key_pre_amp_with),
             getString(R.string.set_key_pre_amp_without) -> {
                 L.d("Dispatching ReplayGain setting change")
+                listener.onReplayGainSettingsChanged()
+            }
+            getString(R.string.set_key_loudness_enabled) -> {
+                L.d("Dispatching loudness setting change")
+                listener.onLoudnessSettingsChanged()
+                // ReplayGain must release or take over the stream immediately.
                 listener.onReplayGainSettingsChanged()
             }
             getString(R.string.set_key_bar_action) -> {

@@ -82,6 +82,14 @@ constructor(
      * @param song The [Format] of the currently playing track, or null if nothing is playing.
      */
     private fun recomputeVolume() {
+        // Adaptive loudness already measures the real signal, so applying
+        // ReplayGain on top would be cancelled out (or double-boosted).
+        if (playbackSettings.loudnessEnabled) {
+            L.d("Adaptive loudness is enabled, bypassing ReplayGain")
+            currentVolume = 1f
+            return
+        }
+
         val config = currentConfig
         if (config?.gain == null) {
             L.d("No gain, disabling adjustment")

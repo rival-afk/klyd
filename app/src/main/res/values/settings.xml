@@ -31,6 +31,7 @@
 
     <string name="set_key_headset_autoplay" translatable="false">klyd_headset_autoplay</string>
     <string name="set_key_replay_gain" translatable="false">klyd_replay_gain</string>
+    <string name="set_key_loudness_enabled" translatable="false">klyd_loudness_enabled</string>
     <string name="set_key_pre_amp" translatable="false">klyd_pre_amp</string>
     <string name="set_key_pre_amp_with" translatable="false">klyd_pre_amp_with</string>
     <string name="set_key_pre_amp_without" translatable="false">klyd_pre_amp_without</string>
