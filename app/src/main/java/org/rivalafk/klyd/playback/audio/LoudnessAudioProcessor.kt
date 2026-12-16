@@ -58,6 +58,7 @@ constructor(
     private val playbackSettings: PlaybackSettings,
 ) : BaseAudioProcessor(), PlaybackSettings.Listener {
     @Volatile private var enabled = playbackSettings.loudnessEnabled
+    @Volatile private var resetRequested = false
     private var sampleRate = 48_000
     private var channels = 2
     private var meter: Meter? = null
@@ -77,10 +78,9 @@ constructor(
 
     override fun onLoudnessSettingsChanged() {
         enabled = playbackSettings.loudnessEnabled
-        if (!enabled) {
-            gain = 1f
-            targetGain = 1f
-        }
+        // The audio thread owns the meter; ask it to clear stale state instead
+        // of touching the filter memory from the settings thread.
+        resetRequested = true
     }
 
     override fun onConfigure(
