@@ -1,5 +1,6 @@
-use crate::config::EqSettings;
+use crate::config::{EqSettings, LoudnessSettings};
 use crate::limiter::LimiterSource;
+use crate::loudness::LoudnessSource;
 use crate::stretch::{Rate, StretchSource};
 use crossbeam_channel::{bounded, Receiver, Sender, TryRecvError};
 use rodio::source::SeekError;
@@ -26,6 +27,7 @@ pub enum AudioCmd {
     Seek(u64),
     SetVolume(f32),
     SetEq(EqSettings),
+    SetLoudness(LoudnessSettings),
     SetRate(Rate),
     Shutdown,
 }
@@ -59,7 +61,7 @@ pub struct AudioHandle {
 }
 
 impl AudioHandle {
-    pub fn spawn(volume: f32, eq: EqSettings) -> Self {
+    pub fn spawn(volume: f32, eq: EqSettings, loudness: LoudnessSettings) -> Self {
         let (cmd_tx, cmd_rx) = bounded(64);
         let (event_tx, event_rx) = bounded(128);
         let snapshot = Arc::new(Mutex::new(Snapshot {
@@ -70,7 +72,7 @@ impl AudioHandle {
         let snap = snapshot.clone();
         let handle = std::thread::Builder::new()
             .name("klyd-audio".to_string())
-            .spawn(move || audio_thread(cmd_rx, event_tx, snap, volume, eq))
+            .spawn(move || audio_thread(cmd_rx, event_tx, snap, volume, eq, loudness))
             .expect("cannot spawn audio thread");
         Self {
             tx: cmd_tx,
@@ -109,6 +111,7 @@ fn audio_thread(
     snapshot: Arc<Mutex<Snapshot>>,
     mut volume: f32,
     eq: EqSettings,
+    loudness: LoudnessSettings,
 ) {
     let stream = match DeviceSinkBuilder::open_default_sink() {
         Ok(stream) => stream,
@@ -137,6 +140,7 @@ fn audio_thread(
 
     let mixer = stream.mixer().clone();
     let eq_params = Arc::new(Mutex::new(eq));
+    let loudness_params = Arc::new(Mutex::new(loudness));
     let rate = Arc::new(Mutex::new(Rate::default()));
     let position_ms = Arc::new(AtomicU64::new(0));
     let mut player: Option<Player> = None;
@@ -171,6 +175,7 @@ fn audio_thread(
                         &mixer,
                         &path,
                         eq_params.clone(),
+                        loudness_params.clone(),
                         rate.clone(),
                         position_ms.clone(),
                         volume,
@@ -285,6 +290,11 @@ fn audio_thread(
                         *params = settings;
                     }
                 }
+                AudioCmd::SetLoudness(settings) => {
+                    if let Ok(mut params) = loudness_params.lock() {
+                        *params = settings;
+                    }
+                }
                 AudioCmd::SetRate(value) => {
                     if let Ok(mut params) = rate.lock() {
                         *params = value.clamped();
@@ -327,6 +337,7 @@ fn open_player(
     mixer: &rodio::mixer::Mixer,
     path: &std::path::Path,
     eq: Arc<Mutex<EqSettings>>,
+    loudness: Arc<Mutex<LoudnessSettings>>,
     rate: Arc<Mutex<Rate>>,
     position_ms: Arc<AtomicU64>,
     volume: f32,
@@ -334,12 +345,13 @@ fn open_player(
     let file = File::open(path).map_err(|err| format!("Не удалось открыть файл: {err}"))?;
     let decoder = Decoder::new(BufReader::new(file))
         .map_err(|err| format!("Не удалось декодировать: {err}"))?;
-    // Same chain shape as Android: stretcher -> equalizer -> limiter.
+    // Same chain shape as Android: stretcher -> equalizer -> loudness -> limiter.
     // Tempo and pitch are applied by Signalsmith instead of rodio's resampler,
     // so changing speed no longer shifts the pitch.
     let stretched = StretchSource::new(decoder, rate, position_ms);
     let equalized = EqSource::new(stretched, eq);
-    let limited = LimiterSource::new(equalized);
+    let normalized = LoudnessSource::new(equalized, loudness);
+    let limited = LimiterSource::new(normalized);
     let player = Player::connect_new(mixer);
     player.set_volume(volume);
     player.append(limited);

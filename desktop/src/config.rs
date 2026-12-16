@@ -20,6 +20,7 @@ pub struct Config {
     pub repeat: RepeatMode,
     pub shuffle: bool,
     pub eq: EqSettings,
+    pub loudness: LoudnessSettings,
     pub logging: bool,
     pub scan_on_start: bool,
     pub last_track: Option<String>,
@@ -45,6 +46,7 @@ impl Default for Config {
             repeat: RepeatMode::Off,
             shuffle: false,
             eq: EqSettings::default(),
+            loudness: LoudnessSettings::default(),
             logging: true,
             scan_on_start: true,
             last_track: None,
@@ -200,6 +202,22 @@ impl Default for EqSettings {
             bass_db: 0.0,
             treble_db: 0.0,
             bands_db: [0.0; 8],
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct LoudnessSettings {
+    pub enabled: bool,
+    pub target_lufs: f32,
+}
+
+impl Default for LoudnessSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            target_lufs: -10.0,
         }
     }
 }
