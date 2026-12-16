@@ -34,6 +34,7 @@ import org.rivalafk.klyd.music.ListeningStats
 import org.rivalafk.klyd.music.ReactionLog
 import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.playback.PlaybackSettings
+import org.rivalafk.klyd.stats.StatsUploader
 import org.rivalafk.klyd.sync.SyncManager
 import org.rivalafk.klyd.ui.UISettings
 import org.rivalafk.klyd.util.CopyleftNoticeTree
@@ -80,6 +81,9 @@ class Klyd : Application() {
         ListeningStats.init(this)
         ReactionState.init(this)
         ReactionLog.init(this)
+
+        // Optional anonymous weekly snapshot; no-op until the user opts in.
+        StatsUploader.maybeUpload(this)
 
         // Migrate any settings that may have changed in an app update.
         imageSettings.migrate()
