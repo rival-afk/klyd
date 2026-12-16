@@ -142,13 +142,13 @@ impl<S: Source<Item = f32>> LoudnessSource<S> {
         if short_lufs.is_nan() || short_lufs < SILENCE_LUFS {
             return;
         }
+        let target_lufs = self.cached.target_lufs as f64;
         let track_db = if update.integrated_lufs.is_nan() {
             0.0
         } else {
-            (self.cached.target_lufs - update.integrated_lufs)
-                .clamp(-MAX_CUT_DB, MAX_BOOST_DB)
+            (target_lufs - update.integrated_lufs).clamp(-MAX_CUT_DB, MAX_BOOST_DB)
         };
-        let fragment_db = ((self.cached.target_lufs - short_lufs) - track_db)
+        let fragment_db = ((target_lufs - short_lufs) - track_db)
             .clamp(-MAX_FRAGMENT_DB, MAX_FRAGMENT_DB)
             * FRAGMENT_STRENGTH;
         let desired_db = track_db + fragment_db;
