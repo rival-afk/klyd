@@ -52,7 +52,6 @@ object StatsUploader {
     private const val INTERVAL_SECONDS = 7L * 24L * 60L * 60L
     private const val KEY_DEVICE_ID = "klyd_stats_device_id"
     private const val KEY_LAST_UPLOAD = "klyd_stats_last_upload"
-    private const val KEY_CONSENT_ASKED = "klyd_stats_consent_asked"
 
     @Volatile private var uploading = false
 
