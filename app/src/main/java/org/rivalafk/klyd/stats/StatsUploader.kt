@@ -60,10 +60,6 @@ object StatsUploader {
         val app = context.applicationContext
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         if (!prefs.getBoolean(app.getString(R.string.set_key_stats_upload), false)) return
-        if (!prefs.getBoolean(KEY_CONSENT_ASKED, false)) {
-            prefs.edit().putBoolean(KEY_CONSENT_ASKED, true).apply()
-            return
-        }
         val now = System.currentTimeMillis() / 1000L
         val last = prefs.getLong(KEY_LAST_UPLOAD, 0L)
         if (last > 0L && now - last < INTERVAL_SECONDS) return
@@ -73,17 +69,11 @@ object StatsUploader {
                 ?: UUID.randomUUID().toString().also {
                     prefs.edit().putString(KEY_DEVICE_ID, it).apply()
                 }
-        val payload =
-            try {
-                buildPayload(app, deviceId)
-            } catch (err: Exception) {
-                L.w(err, "Could not build anonymous stats payload")
-                return
-            }
 
         uploading = true
         Thread({
             try {
+                val payload = buildPayload(app, deviceId)
                 upload(payload)
                 prefs.edit().putLong(KEY_LAST_UPLOAD, now).apply()
                 L.d("Anonymous statistics uploaded")

@@ -384,7 +384,7 @@ constructor(
         const val MAX_FRAGMENT_DB = 6.0
         const val FRAGMENT_STRENGTH = 0.35
         const val SILENCE_LUFS = -50.0
-        const val PEAK_CEILING = 0.95f
+        const val PEAK_CEILING = 0.985f
         const val MIN_GAIN = 0.25118864f // -12 dB
         const val MAX_GAIN = 2.8183829f // +9 dB
         const val ATTACK_SECONDS = 0.030
