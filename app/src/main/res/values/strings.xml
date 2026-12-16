@@ -309,7 +309,7 @@
     <string name="set_remember_pause_desc">Remain playing/paused when skipping or editing queue</string>
     <string name="set_replay_gain">Volume normalization</string>
     <string name="set_loudness">Adaptive loudness</string>
-    <string name="set_loudness_desc">Evens track and section loudness without Spotify-style quieting: aims for -10 LUFS, cuts at most 6 dB, and uses the available peak headroom for quiet tracks.</string>
+    <string name="set_loudness_desc">Matches track and section loudness without Spotify-style quieting: aims for -10 LUFS, cuts at most 6 dB, and uses the available peak headroom for quiet tracks. ReplayGain is bypassed while this is on.</string>
     <string name="set_replay_gain_mode">ReplayGain strategy</string>
     <string name="set_replay_gain_mode_off">Off</string>
     <string name="set_replay_gain_mode_track">Prefer track</string>
