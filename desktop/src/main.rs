@@ -7,6 +7,7 @@ mod db;
 mod library;
 mod limiter;
 mod logging;
+mod loudness;
 mod lyrics;
 mod model;
 mod stats;

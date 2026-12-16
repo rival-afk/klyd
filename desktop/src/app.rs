@@ -188,7 +188,7 @@ impl KlydApp {
             index.insert(track.key.clone(), i);
         }
         let (tx, rx) = unbounded();
-        let audio = AudioHandle::spawn(cfg.volume, cfg.eq.clone());
+        let audio = AudioHandle::spawn(cfg.volume, cfg.eq.clone(), cfg.loudness.clone());
         audio.send(AudioCmd::SetRate(Rate {
             speed: cfg.speed,
             pitch_semitones: cfg.pitch_semitones,
@@ -2151,6 +2151,9 @@ impl KlydApp {
                 });
                 ui.add_space(10.0);
 
+                self.loudness_card(ui, p);
+                ui.add_space(10.0);
+
                 self.eq_card(ui, p);
                 ui.add_space(10.0);
 
@@ -2255,6 +2258,43 @@ impl KlydApp {
                 ui.add_space(20.0);
             });
         actions
+    }
+
+    fn loudness_card(&mut self, ui: &mut Ui, p: Palette) {
+        let before = self.cfg.loudness.clone();
+        widgets::card(ui, p, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("Выравнивание громкости")
+                        .font(theme::semibold(14.0))
+                        .color(p.text),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.checkbox(&mut self.cfg.loudness.enabled, "Включено");
+                });
+            });
+            ui.add_space(4.0);
+            ui.add_enabled_ui(self.cfg.loudness.enabled, |ui| {
+                ui.add(
+                    egui::Slider::new(&mut self.cfg.loudness.target_lufs, -14.0..=-8.0)
+                        .text("Цель")
+                        .suffix(" LUFS")
+                        .step_by(0.5),
+                );
+                ui.label(
+                    RichText::new(
+                        "Не как в Spotify: цель -10 LUFS, срез не больше 6 дБ, \
+                         а тихие треки поднимаются только на доступный запас по пикам.",
+                    )
+                    .small()
+                    .color(p.muted),
+                );
+            });
+        });
+        if self.cfg.loudness != before {
+            self.audio.send(AudioCmd::SetLoudness(self.cfg.loudness.clone()));
+            self.cfg_dirty = true;
+        }
     }
 
     fn eq_card(&mut self, ui: &mut Ui, p: Palette) {

@@ -26,6 +26,16 @@
         app:summary="@string/set_audio_desc"
         app:title="@string/set_audio" />
 
+    <PreferenceCategory app:title="@string/set_privacy">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:key="@string/set_key_stats_upload"
+            app:summary="@string/set_stats_upload_desc"
+            app:title="@string/set_stats_upload" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/set_library">
 
         <!-- The library root is fixed to /storage/emulated/0/Music. -->
