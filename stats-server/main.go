@@ -36,6 +36,7 @@ type config struct {
 	addr          string
 	dir           string
 	token         string
+	adminToken    string
 	retentionDays int
 }
 
@@ -64,6 +65,7 @@ func main() {
 		addr:          env("KLYD_STATS_ADDR", "127.0.0.1:8002"),
 		dir:           env("KLYD_STATS_DIR", defaultDir()),
 		token:         os.Getenv("KLYD_STATS_TOKEN"),
+		adminToken:    os.Getenv("KLYD_STATS_ADMIN_TOKEN"),
 		retentionDays: envInt("KLYD_STATS_RETENTION_DAYS", 730),
 	}
 	if err := os.MkdirAll(cfg.dir, 0o700); err != nil {
@@ -78,6 +80,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/klyd/stats", srv.handleStats)
+	mux.HandleFunc("/klyd/stats/summary", srv.handleSummary)
 	mux.HandleFunc("/klyd/stats/health", srv.handleHealth)
 	mux.HandleFunc("/health", srv.handleHealth)
 
