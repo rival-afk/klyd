@@ -64,9 +64,7 @@ import org.rivalafk.klyd.home.list.PlaylistListFragment
 import org.rivalafk.klyd.home.list.SongListFragment
 import org.rivalafk.klyd.home.tabs.NamedTabStrategy
 import org.rivalafk.klyd.home.tabs.Tab
-import org.rivalafk.klyd.music.MusicRepository
-import org.rivalafk.klyd.sync.SyncManager
-import org.rivalafk.klyd.list.ListViewModel
+import org.rivalafk.klyd.music.IndexingState
 import org.rivalafk.klyd.list.SelectionFragment
 import org.rivalafk.klyd.list.menu.Menu
 import org.rivalafk.klyd.music.IndexingState
@@ -368,17 +366,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
     }
 
     private fun startSync() {
-        val user = AccountManager.user.value ?: return
-        val state = JSONObject().put("updatedAt", System.currentTimeMillis())
-        val files = JSONArray()
-        musicRepository.library?.playlists?.forEach { playlist ->
-            val folder = (playlist.name as? org.rivalafk.musikr.tag.Name.Known)?.raw ?: "Music"
-            playlist.songs.forEach { song ->
-                files.put(JSONObject().put("playlist", folder).put("name", song.name.raw))
-            }
-        }
-        state.put("files", files)
-        SyncManager.start(user.cookie, state)
+        SyncManager.requestSync()
         val appContext = requireContext().applicationContext
         KlydPopup.showPersistent(appContext, R.string.lng_syncing, showProgress = true)
         syncPopupJob?.cancel()
