@@ -45,7 +45,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -64,7 +63,6 @@ import org.rivalafk.klyd.home.list.PlaylistListFragment
 import org.rivalafk.klyd.home.list.SongListFragment
 import org.rivalafk.klyd.home.tabs.NamedTabStrategy
 import org.rivalafk.klyd.home.tabs.Tab
-import org.rivalafk.klyd.music.IndexingState
 import org.rivalafk.klyd.list.ListViewModel
 import org.rivalafk.klyd.list.SelectionFragment
 import org.rivalafk.klyd.list.menu.Menu

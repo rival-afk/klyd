@@ -122,9 +122,12 @@ object SyncManager {
             return
         }
         synchronized(this) {
-            if (cookie == sessionCookie && (socket != null || !authFailed)) {
-                if (connected) scope.launch { publishState() }
-                return
+            if (cookie == sessionCookie && !authFailed) {
+                val waiting = socket != null || reconnectJob?.isActive == true
+                if (waiting) {
+                    if (connected) scope.launch { publishState() }
+                    return
+                }
             }
             sessionCookie = cookie
             authFailed = false
