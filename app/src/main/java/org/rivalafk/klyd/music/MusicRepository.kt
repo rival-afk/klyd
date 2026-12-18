@@ -26,6 +26,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore as AndroidMediaStore
 import java.io.File as JFile
+import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -364,6 +365,7 @@ constructor(
         L.d("Creating playlist $name with ${songs.size} songs")
         val newLibrary = library.createPlaylist(name, songs)
         synchronized(this) { this.library = newLibrary }
+        musicSettings.libraryUpdatedAt = System.currentTimeMillis()
         withContext(Dispatchers.Main) { dispatchLibraryChange(device = false, user = true) }
     }
 
@@ -372,6 +374,7 @@ constructor(
         L.d("Renaming $playlist to $name")
         val newLibrary = library.renamePlaylist(playlist, name)
         synchronized(this) { this.library = newLibrary }
+        musicSettings.libraryUpdatedAt = System.currentTimeMillis()
         withContext(Dispatchers.Main) { dispatchLibraryChange(device = false, user = true) }
     }
 
@@ -380,6 +383,7 @@ constructor(
         L.d("Deleting $playlist")
         val newLibrary = library.deletePlaylist(playlist)
         synchronized(this) { this.library = newLibrary }
+        musicSettings.libraryUpdatedAt = System.currentTimeMillis()
         withContext(Dispatchers.Main) { dispatchLibraryChange(device = false, user = true) }
     }
 
@@ -388,6 +392,7 @@ constructor(
         L.d("Adding ${songs.size} songs to $playlist")
         val newLibrary = library.addToPlaylist(playlist, songs)
         synchronized(this) { this.library = newLibrary }
+        musicSettings.libraryUpdatedAt = System.currentTimeMillis()
         withContext(Dispatchers.Main) { dispatchLibraryChange(device = false, user = true) }
     }
 
@@ -396,6 +401,7 @@ constructor(
         L.d("Rewriting $playlist with ${songs.size} songs")
         val newLibrary = library.rewritePlaylist(playlist, songs)
         synchronized(this) { this.library = newLibrary }
+        musicSettings.libraryUpdatedAt = System.currentTimeMillis()
         withContext(Dispatchers.Main) { dispatchLibraryChange(device = false, user = true) }
     }
 
@@ -518,6 +524,7 @@ constructor(
         // later.
         L.d("Revisioning from $currentRevision -> $newRevision")
         musicSettings.revision = newRevision
+        updateLibraryRevision(library)
         // Deliver the library to the rest of the app
         // This will more or less block until all required item translation and
         // cleanup finishes.
@@ -539,6 +546,32 @@ constructor(
                 listener.onIndexingStateChanged()
             }
         }
+    }
+
+    /**
+     * Track a stable library revision for sync. The first run initializes the timestamp from the
+     * newest song file so two upgraded devices can still be ordered by their actual libraries.
+     */
+    private fun updateLibraryRevision(library: Library) {
+        val fingerprint =
+            library.songs
+                .map { "${it.name.raw}|${it.modifiedMs}" }
+                .sorted()
+                .joinToString("\n")
+                .let { text ->
+                    MessageDigest.getInstance("SHA-256")
+                        .digest(text.toByteArray())
+                        .joinToString("") { "%02x".format(it) }
+                }
+        val previous = musicSettings.libraryFingerprint
+        if (previous == null) {
+            val newest = library.songs.maxOfOrNull { it.modifiedMs } ?: 0L
+            musicSettings.libraryUpdatedAt =
+                if (newest > 0L) newest else System.currentTimeMillis()
+        } else if (previous != fingerprint) {
+            musicSettings.libraryUpdatedAt = System.currentTimeMillis()
+        }
+        musicSettings.libraryFingerprint = fingerprint
     }
 
     private suspend fun emitLibrary(newLibrary: MutableLibrary) {

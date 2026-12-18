@@ -25,12 +25,21 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import org.rivalafk.klyd.account.AccountManager
 import org.rivalafk.klyd.download.YtdManager
 import org.rivalafk.klyd.home.HomeSettings
 import org.rivalafk.klyd.image.ImageSettings
 import org.rivalafk.klyd.music.LastPlayed
 import org.rivalafk.klyd.music.ListeningStats
+import org.rivalafk.klyd.music.MusicRepository
+import org.rivalafk.klyd.music.MusicSettings
 import org.rivalafk.klyd.music.ReactionLog
 import org.rivalafk.klyd.music.ReactionState
 import org.rivalafk.klyd.playback.PlaybackSettings
@@ -40,6 +49,7 @@ import org.rivalafk.klyd.ui.UISettings
 import org.rivalafk.klyd.util.CopyleftNoticeTree
 import org.rivalafk.klyd.util.CrashReporter
 import org.rivalafk.klyd.util.RemoteErrorTree
+import org.rivalafk.musikr.tag.Name
 import timber.log.Timber
 
 /**
@@ -53,6 +63,9 @@ class Klyd : Application() {
     @Inject lateinit var playbackSettings: PlaybackSettings
     @Inject lateinit var uiSettings: UISettings
     @Inject lateinit var homeSettings: HomeSettings
+    @Inject lateinit var musicSettings: MusicSettings
+    @Inject lateinit var musicRepository: MusicRepository
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -73,6 +86,17 @@ class Klyd : Application() {
         // Optional rival account and device-to-device sync.
         AccountManager.init(this)
         SyncManager.init(this)
+        SyncManager.setLibraryStateProvider(::buildSyncState)
+        musicRepository.addUpdateListener(
+            object : MusicRepository.UpdateListener {
+                override fun onMusicChanges(changes: MusicRepository.Changes) {
+                    SyncManager.onLibraryChanged()
+                }
+            },
+        )
+        appScope.launch {
+            AccountManager.user.collect { user -> SyncManager.setSession(user?.cookie) }
+        }
 
         // Bundle yt-dlp and check for a newer stable build in the background.
         YtdManager.init(this)
@@ -113,6 +137,25 @@ class Klyd : Application() {
     override fun onTerminate() {
         CrashReporter.onProcessTerminated()
         super.onTerminate()
+    }
+
+    /** Snapshot sent to a peer after it asks for the library manifest. */
+    private fun buildSyncState(): JSONObject {
+        val files = JSONArray()
+        musicRepository.library?.playlists?.forEach { playlist ->
+            val folder = (playlist.name as? Name.Known)?.raw ?: "Music"
+            playlist.songs.forEach { song ->
+                files.put(
+                    JSONObject()
+                        .put("playlist", folder)
+                        .put("name", song.name.raw)
+                        .put("uri", song.uri.toString()),
+                )
+            }
+        }
+        return JSONObject()
+            .put("updatedAt", musicSettings.libraryUpdatedAt)
+            .put("files", files)
     }
 
     companion object {

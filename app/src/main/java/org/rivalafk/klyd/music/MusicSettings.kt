@@ -43,6 +43,12 @@ interface MusicSettings : Settings<MusicSettings.Listener> {
     /** The current library revision. */
     var revision: UUID?
 
+    /** The last time the local song set or a user playlist changed, for sync ordering. */
+    var libraryUpdatedAt: Long
+
+    /** Fingerprint of the last indexed song set, used to detect real library changes. */
+    var libraryFingerprint: String?
+
     /** The mode for loading music locations (SAF or System database). */
     var locationMode: LocationMode
 
@@ -89,6 +95,28 @@ class MusicSettingsImpl @Inject constructor(@ApplicationContext private val cont
         set(value) {
             sharedPreferences.edit {
                 putString(getString(R.string.set_key_library_revision), value.toString())
+                apply()
+            }
+        }
+
+    override var libraryUpdatedAt: Long
+        get() = sharedPreferences.getLong(getString(R.string.set_key_library_updated_at), 0L)
+        set(value) {
+            sharedPreferences.edit {
+                putLong(getString(R.string.set_key_library_updated_at), value)
+                apply()
+            }
+        }
+
+    override var libraryFingerprint: String?
+        get() = sharedPreferences.getString(getString(R.string.set_key_library_fingerprint), null)
+        set(value) {
+            sharedPreferences.edit {
+                if (value == null) {
+                    remove(getString(R.string.set_key_library_fingerprint))
+                } else {
+                    putString(getString(R.string.set_key_library_fingerprint), value)
+                }
                 apply()
             }
         }

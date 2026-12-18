@@ -65,6 +65,7 @@ import org.rivalafk.klyd.home.list.SongListFragment
 import org.rivalafk.klyd.home.tabs.NamedTabStrategy
 import org.rivalafk.klyd.home.tabs.Tab
 import org.rivalafk.klyd.music.IndexingState
+import org.rivalafk.klyd.list.ListViewModel
 import org.rivalafk.klyd.list.SelectionFragment
 import org.rivalafk.klyd.list.menu.Menu
 import org.rivalafk.klyd.music.IndexingState
@@ -76,10 +77,9 @@ import org.rivalafk.klyd.playback.PlaybackDecision
 import org.rivalafk.klyd.playback.PlaybackViewModel
 import org.rivalafk.klyd.ui.FadingToolbarOffsetListener
 import org.rivalafk.klyd.ui.KlydPopup
+import org.rivalafk.klyd.sync.SyncManager
 import org.rivalafk.klyd.util.collect
 import org.rivalafk.klyd.util.collectImmediately
-import org.json.JSONArray
-import org.json.JSONObject
 import org.rivalafk.klyd.util.dampen
 import org.rivalafk.klyd.util.navigateSafe
 import org.rivalafk.klyd.util.safeLaunch
@@ -98,8 +98,6 @@ import timber.log.Timber as L
  */
 @AndroidEntryPoint
 class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
-    @Inject lateinit var musicRepository: MusicRepository
-
     override val listModel: ListViewModel by activityViewModels()
     override val musicModel: MusicViewModel by activityViewModels()
     override val playbackModel: PlaybackViewModel by activityViewModels()

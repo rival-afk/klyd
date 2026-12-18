@@ -78,6 +78,8 @@
     <string name="set_key_genre_songs_sort" translatable="false">klyd_genre_sort</string>
 
     <string name="set_key_library_revision" translatable="false">klyd_library_revision</string>
+    <string name="set_key_library_updated_at" translatable="false">klyd_library_updated_at</string>
+    <string name="set_key_library_fingerprint" translatable="false">klyd_library_fingerprint</string>
     <string name="set_key_stats_upload" translatable="false">klyd_stats_upload</string>
 
     <string name="set_key_force_reload_workaround" translatable="false">klyd_force_reload</string>
