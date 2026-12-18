@@ -1,0 +1,23 @@
+[Unit]
+Description=Klyd sync relay (in-memory WebSocket relay)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/klyd-sync
+ExecStart=/usr/bin/python3 -u /root/klyd-sync/sync_server.py
+Restart=always
+RestartSec=3
+Environment=SYNC_PORT=8791
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

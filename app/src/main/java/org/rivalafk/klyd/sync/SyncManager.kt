@@ -47,7 +47,7 @@ object SyncManager {
     private const val PREFS = "klyd_sync"
     private const val CHUNK_SIZE = 8192
     private const val MAX_SEND_QUEUE_BYTES = 1L * 1024 * 1024
-    private const val MAX_INCOMING_BYTES = 512L * 1024 * 1024
+    private const val MAX_INCOMING_BYTES = 256L * 1024 * 1024
     private const val RECONNECT_MIN_MS = 2_000L
     private const val RECONNECT_MAX_MS = 60_000L
 
@@ -71,7 +71,7 @@ object SyncManager {
     private var appContext: Context? = null
     private var deviceId: String = ""
     private var deviceName: String = "Klyd"
-    @Volatile private var stateProvider: (() -> JSONObject)? = null
+    private var stateProvider: (() -> JSONObject)? = null
     @Volatile private var localState: JSONObject = JSONObject()
 
     @Volatile private var sessionCookie: String = ""
@@ -511,7 +511,9 @@ object SyncManager {
                 if (name.isBlank()) continue
                 val uriString = byKey["$playlist\u0000$name"] ?: byKey["Music\u0000$name"]
                 val uri =
-                    uriString?.let(Uri::parse) ?: findMediaStoreUri(ctx, name) ?: continue
+                    uriString?.let { Uri.parse(it) }
+                        ?: findMediaStoreUri(ctx, name)
+                        ?: continue
                 val start =
                     messageOf("file-start", target)
                         .put("name", name)
@@ -634,6 +636,7 @@ object SyncManager {
             ContentValues().apply {
                 put(MediaStore.Audio.Media.DISPLAY_NAME, name)
                 put(MediaStore.Audio.Media.MIME_TYPE, mime)
+                put(MediaStore.Audio.Media.IS_MUSIC, 1)
                 put(
                     MediaStore.Audio.Media.RELATIVE_PATH,
                     "${Environment.DIRECTORY_MUSIC}/$safeFolder",

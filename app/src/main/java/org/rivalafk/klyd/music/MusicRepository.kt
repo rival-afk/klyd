@@ -561,7 +561,9 @@ constructor(
                 .let { text ->
                     MessageDigest.getInstance("SHA-256")
                         .digest(text.toByteArray())
-                        .joinToString("") { "%02x".format(it) }
+                        .joinToString("") {
+                            (it.toInt() and 0xff).toString(16).padStart(2, '0')
+                        }
                 }
         val previous = musicSettings.libraryFingerprint
         if (previous == null) {
