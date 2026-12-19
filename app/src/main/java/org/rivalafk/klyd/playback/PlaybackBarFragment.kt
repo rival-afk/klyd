@@ -18,6 +18,7 @@
  
 package org.rivalafk.klyd.playback
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import androidx.fragment.app.activityViewModels
@@ -25,6 +26,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.rivalafk.klyd.R
 import org.rivalafk.klyd.databinding.FragmentPlaybackBarBinding
 import org.rivalafk.klyd.detail.DetailViewModel
+import org.rivalafk.klyd.image.CoverPalette
 import org.rivalafk.klyd.music.resolve
 import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.playback.state.RepeatMode
@@ -70,6 +72,7 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
 
         // -- VIEWMODEL SETUP ---
         collectImmediately(playbackModel.song, ::updateSong)
+        collectImmediately(playbackModel.coverSeed, ::updatePalette)
         collectImmediately(playbackModel.isPlaying, ::updatePlaying)
         collectImmediately(playbackModel.positionDs, ::updatePosition)
         collectImmediately(
@@ -100,6 +103,32 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
         binding.playbackSong.text = song.name.resolve(context)
         binding.playbackInfo.text = song.artists.resolveNames(context)
         binding.playbackProgressBar.max = song.durationMs.msToDs().toInt()
+    }
+
+
+    private fun updatePalette(seed: CoverPalette.CoverSeed?) {
+        val binding = binding ?: return
+        val palette = CoverPalette.playerPalette(seed, requireContext())
+        binding.playbackSong.setTextColor(palette.text)
+        binding.playbackInfo.setTextColor(palette.soft)
+        binding.playbackPlayPause.apply {
+            setBackgroundTintList(ColorStateList.valueOf(palette.main))
+            setIconTint(ColorStateList.valueOf(palette.onMain))
+        }
+        binding.playbackSecondaryAction.apply {
+            setBackgroundTintList(ColorStateList.valueOf(palette.side))
+            setIconTint(
+                ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(palette.main, palette.text),
+                )
+            )
+            setStrokeColor(ColorStateList.valueOf(palette.line))
+        }
+        binding.playbackProgressBar.apply {
+            setIndicatorColor(palette.main)
+            setTrackColor(palette.line)
+        }
     }
 
     private fun updatePlaying(isPlaying: Boolean) {

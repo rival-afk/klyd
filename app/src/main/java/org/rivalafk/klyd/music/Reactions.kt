@@ -40,9 +40,10 @@ import org.rivalafk.klyd.R
 import org.rivalafk.musikr.Music
 import org.rivalafk.musikr.Song
 
-/** Where a like/dislike came from. Only double taps contribute to the streak counter. */
+/** Where a like/dislike came from. Cover taps contribute to the streak counter. */
 enum class ReactionSource {
     DOUBLE_TAP,
+    COVER_TAP,
     MENU,
     PLAYBACK,
 }
@@ -113,7 +114,11 @@ object ReactionState {
     fun toggleLike(song: Song, playlist: String?, source: ReactionSource): Boolean {
         val uid = song.uid.toString()
         val wasLiked = uid in liked
-        if (wasLiked && source != ReactionSource.DOUBLE_TAP) {
+        if (
+            wasLiked &&
+                source != ReactionSource.DOUBLE_TAP &&
+                source != ReactionSource.COVER_TAP
+        ) {
             liked.remove(uid)
             lastDoubleTapUid = null
             doubleTapLikeStreak = 0
@@ -127,14 +132,14 @@ object ReactionState {
             liked.add(uid)
         }
         val streak =
-            if (source == ReactionSource.DOUBLE_TAP && lastDoubleTapUid == uid) {
-                doubleTapLikeStreak + 1
-            } else if (source == ReactionSource.DOUBLE_TAP) {
-                1
-            } else {
-                0
+            when (source) {
+                ReactionSource.DOUBLE_TAP -> 1
+                ReactionSource.COVER_TAP -> {
+                    if (lastDoubleTapUid == uid) doubleTapLikeStreak + 1 else 1
+                }
+                else -> 0
             }
-        if (source == ReactionSource.DOUBLE_TAP) {
+        if (source == ReactionSource.DOUBLE_TAP || source == ReactionSource.COVER_TAP) {
             lastDoubleTapUid = uid
             doubleTapLikeStreak = streak
         } else {

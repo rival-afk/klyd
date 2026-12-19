@@ -18,6 +18,7 @@
  
 package org.rivalafk.klyd.playback
 
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -29,10 +30,8 @@ import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
-import coil3.ImageLoader
 import com.google.android.material.R as MR
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -79,19 +78,17 @@ class PlaybackPanelFragment :
     Toolbar.OnMenuItemClickListener,
     StyledSeekBar.Listener {
     private val coverPagerAdapter =
-        CoverPagerAdapter { song -> likeFromCover(song) }
+        CoverPagerAdapter { song, startsSeries -> likeFromCover(song, startsSeries) }
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
     private val listModel: ListViewModel by activityViewModels()
     private val queueModel: QueueViewModel by viewModels()
 
-    @Inject lateinit var imageLoader: ImageLoader
 
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
-    private var coverColorJob: Job? = null
     private var lyricsJob: Job? = null
     private var styledSongUid: Music.UID? = null
-    private var likeColor: Int? = null
+    private var playerPalette: CoverPalette.PlayerPalette? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -162,6 +159,7 @@ class PlaybackPanelFragment :
 
         // Set up actions
         // TODO: Add better playback button accessibility
+        binding.playbackPlayPause.configurePlayPauseMorph()
         binding.playbackRepeat.setOnClickListener { playbackModel.toggleRepeatMode() }
         binding.playbackSkipPrev.setOnClickListener { playbackModel.prev() }
         binding.playbackPlayPause.setOnClickListener { playbackModel.togglePlaying() }
@@ -199,6 +197,7 @@ class PlaybackPanelFragment :
 
         // --- VIEWMODEL SETUP --
         collectImmediately(playbackModel.song, ::updateSong)
+        collectImmediately(playbackModel.coverSeed, ::updatePlayerPalette)
         collectImmediately(playbackModel.parent, ::updateParent)
         collectImmediately(playbackModel.positionDs, ::updatePosition)
         collectImmediately(playbackModel.repeatMode, ::updateRepeat)
@@ -245,7 +244,7 @@ class PlaybackPanelFragment :
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
         styledSongUid = null
-        likeColor = null
+        playerPalette = null
         binding.playbackSong.isSelected = false
         binding.playbackArtist.isSelected = false
         binding.playbackAlbum?.isSelected = false
@@ -279,8 +278,12 @@ class PlaybackPanelFragment :
         return false
     }
 
-    private fun likeFromCover(song: Song): Boolean =
-        ReactionState.toggleLike(song, currentPlaylistName(), ReactionSource.DOUBLE_TAP)
+    private fun likeFromCover(song: Song, startsSeries: Boolean): Boolean =
+        ReactionState.toggleLike(
+            song,
+            currentPlaylistName(),
+            if (startsSeries) ReactionSource.DOUBLE_TAP else ReactionSource.COVER_TAP,
+        )
 
     private fun currentPlaylistName(): String? =
         (playbackModel.parent.value as? Playlist)?.name?.resolve(requireContext())
@@ -306,8 +309,6 @@ class PlaybackPanelFragment :
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
         if (styledSongUid != song.uid) {
             styledSongUid = song.uid
-            likeColor = null
-            loadCoverColor(song)
             updateLyricsAvailability(song)
         }
         updateReactionIcons(song)
@@ -318,18 +319,20 @@ class PlaybackPanelFragment :
         val context = requireContext()
         val liked = song != null && ReactionState.isLiked(song.uid)
         val disliked = song != null && ReactionState.isDisliked(song.uid)
+        val palette = playerPalette
         binding.playbackLike.apply {
             isEnabled = song != null
             alpha = if (song != null) 1f else 0.4f
             isChecked = liked
             animateIconTint(
                 if (liked) {
-                    likeColor
+                    palette?.main
                         ?: context
                             .getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
                             .defaultColor
                 } else {
-                    context.getAttrColorCompat(MR.attr.colorOnSurfaceVariant).defaultColor
+                    palette?.text
+                        ?: context.getAttrColorCompat(MR.attr.colorOnSurfaceVariant).defaultColor
                 }
             )
         }
@@ -340,22 +343,51 @@ class PlaybackPanelFragment :
         }
     }
 
-    /** Sample the current cover so the like heart can pick up its color. */
-    private fun loadCoverColor(song: Song) {
-        coverColorJob?.cancel()
-        val context = requireContext()
-        val appContext = context.applicationContext
-        val background =
-            context.getAttrColorCompat(MR.attr.colorSurfaceContainerHigh).defaultColor
-        coverColorJob =
-            viewLifecycleOwner.lifecycleScope.launch {
-                val color = CoverPalette.dominantColor(appContext, imageLoader, song.cover)
-                if (playbackModel.song.value?.uid != song.uid) {
-                    return@launch
-                }
-                likeColor = color?.let { CoverPalette.ensureContrast(it, background) }
-                updateReactionIcons(playbackModel.song.value)
+    private fun updatePlayerPalette(seed: CoverPalette.CoverSeed?) {
+        val binding = binding ?: return
+        val palette = CoverPalette.playerPalette(seed, requireContext())
+        playerPalette = palette
+        applyPalette(binding, palette)
+        updateReactionIcons(playbackModel.song.value)
+    }
+
+    private fun applyPalette(
+        binding: FragmentPlaybackPanelBinding,
+        palette: CoverPalette.PlayerPalette,
+    ) {
+        binding.playbackToolbar.setContentColors(palette.text, palette.soft)
+        binding.playbackSong.setTextColor(palette.text)
+        binding.playbackArtist.setTextColor(palette.soft)
+        binding.playbackAlbum?.setTextColor(palette.soft)
+        binding.playbackSeekBar?.applyPalette(palette.main, palette.line, palette.soft)
+
+        val sideTint = ColorStateList.valueOf(palette.side)
+        val iconTint =
+            ColorStateList(
+                arrayOf(
+                    intArrayOf(android.R.attr.state_checked),
+                    intArrayOf(),
+                ),
+                intArrayOf(palette.main, palette.text),
+            )
+        listOf(
+                binding.playbackDislike,
+                binding.playbackSkipPrev,
+                binding.playbackSkipNext,
+                binding.playbackLike,
+                binding.playbackRepeat,
+                binding.playbackLyrics,
+                binding.playbackShuffle,
+            )
+            .forEach {
+                it.setBackgroundTintList(sideTint)
+                it.setIconTint(iconTint)
             }
+        binding.playbackPlayPause.apply {
+            setBackgroundTintList(ColorStateList.valueOf(palette.main))
+            setIconTint(ColorStateList.valueOf(palette.onMain))
+        }
+        binding.playbackMore?.setIconTint(ColorStateList.valueOf(palette.soft))
     }
 
     /**
@@ -420,7 +452,7 @@ class PlaybackPanelFragment :
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
-        requireBinding().playbackPlayPause.isChecked = isPlaying
+        requireBinding().playbackPlayPause.setPlaybackPlaying(isPlaying)
         requireBinding().playbackSeekBar?.setWaveEnabled(isPlaying)
     }
 

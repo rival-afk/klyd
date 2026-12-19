@@ -18,9 +18,12 @@
  
 package org.rivalafk.klyd.playback
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.ImageLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +31,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import org.rivalafk.klyd.image.CoverPalette
 import org.rivalafk.klyd.list.ListSettings
 import org.rivalafk.klyd.list.adapter.UpdateInstructions
 import org.rivalafk.klyd.playback.state.DeferredPlayback
@@ -63,6 +68,8 @@ constructor(
     private val playbackSettings: PlaybackSettings,
     private val commandFactory: PlaybackCommand.Factory,
     private val listSettings: ListSettings,
+    @ApplicationContext private val appContext: Context,
+    private val imageLoader: ImageLoader,
 ) : ViewModel(), PlaybackStateManager.Listener, PlaybackSettings.Listener {
     private var lastPositionJob: Job? = null
 
@@ -101,6 +108,10 @@ constructor(
     val openPanel: Event<OpenPanel>
         field = MutableEvent<OpenPanel>()
 
+    private val _coverSeed = MutableStateFlow<CoverPalette.CoverSeed?>(null)
+    /** Dominant cover hue for the current song, or null while loading / for grayscale art. */
+    val coverSeed: StateFlow<CoverPalette.CoverSeed?> = _coverSeed
+
     private val _pagerQueue = MutableStateFlow(PagerQueue(listOf(), 0))
     /** The current queue in a special bundled format suitable for the cover ViewPager2. */
     val pagerQueue: StateFlow<PagerQueue> = _pagerQueue
@@ -125,6 +136,13 @@ constructor(
     init {
         playbackManager.addListener(this)
         playbackSettings.registerListener(this)
+        viewModelScope.launch {
+            song.collectLatest { current ->
+                _coverSeed.value =
+                    if (current == null) null
+                    else CoverPalette.seed(appContext, imageLoader, current.cover)
+            }
+        }
     }
 
     override fun onCleared() {

@@ -19,17 +19,26 @@
 package org.rivalafk.klyd.image
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.graphics.ColorUtils
+import com.google.android.material.R as MR
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import kotlin.math.atan2
+import kotlin.math.cbrt
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.rivalafk.klyd.util.getAttrColorCompat
 import org.rivalafk.musikr.covers.Cover
 
 /**
@@ -168,6 +177,180 @@ object CoverPalette {
             attempts++
         }
         return candidate
+    }
+
+
+    /** The cover's dominant hue, used as the seed for the player's OKLCH palette. */
+    data class CoverSeed(val hueDegrees: Float)
+
+    /** All colors the playback UI derives from the cover. */
+    data class PlayerPalette(
+        val card: Int,
+        val text: Int,
+        val soft: Int,
+        val main: Int,
+        val onMain: Int,
+        val side: Int,
+        val line: Int,
+    )
+
+    /** Load [cover] and extract its dominant hue. */
+    suspend fun seed(
+        context: Context,
+        imageLoader: ImageLoader,
+        cover: Cover?,
+    ): CoverSeed? {
+        if (cover == null) return null
+        return withContext(Dispatchers.IO) {
+            val request =
+                ImageRequest.Builder(context)
+                    .data(cover)
+                    .size(SAMPLE_SIZE)
+                    .allowHardware(false)
+                    .build()
+            val bitmap =
+                try {
+                    imageLoader.execute(request).image?.toBitmap()
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (_: Throwable) {
+                    null
+                } ?: return@withContext null
+            seed(bitmap)
+        }
+    }
+
+    /**
+     * The same hue selection as player.html: convert sampled pixels to OKLab, discard
+     * near-grayscale pixels, and vote into 36 ten-degree hue bins using unit chroma vectors.
+     */
+    fun seed(bitmap: Bitmap): CoverSeed? {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0) return null
+        val bins = 36
+        val counts = IntArray(bins)
+        val sumA = FloatArray(bins)
+        val sumB = FloatArray(bins)
+        val stepX = max(1, width / MAX_SAMPLES)
+        val stepY = max(1, height / MAX_SAMPLES)
+        var y = 0
+        while (y < height) {
+            var x = 0
+            while (x < width) {
+                val pixel = bitmap.getPixel(x, y)
+                if (Color.alpha(pixel) >= ALPHA_THRESHOLD) {
+                    val r = linear(Color.red(pixel) / 255f)
+                    val g = linear(Color.green(pixel) / 255f)
+                    val b = linear(Color.blue(pixel) / 255f)
+                    val l = 0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b
+                    val m = 0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b
+                    val s = 0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b
+                    val l_ = cbrt(l.toDouble()).toFloat()
+                    val m_ = cbrt(m.toDouble()).toFloat()
+                    val s_ = cbrt(s.toDouble()).toFloat()
+                    val a = 1.9779984951f * l_ - 2.4285922050f * m_ + 0.4505937099f * s_
+                    val bb = 0.0259040371f * l_ + 0.7827717662f * m_ - 0.8086757660f * s_
+                    val chroma = sqrt(a * a + bb * bb)
+                    if (chroma >= 0.04f) {
+                        var hue = Math.toDegrees(atan2(bb, a).toDouble()).toFloat()
+                        if (hue < 0f) hue += 360f
+                        val bin = (hue / 10f).toInt().coerceIn(0, bins - 1)
+                        counts[bin]++
+                        sumA[bin] += a / chroma
+                        sumB[bin] += bb / chroma
+                    }
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        var best = -1
+        var bestScore = 0
+        for (i in 0 until bins) {
+            val score =
+                counts[(i + bins - 1) % bins] +
+                    counts[i] +
+                    counts[(i + 1) % bins]
+            if (score > bestScore) {
+                bestScore = score
+                best = i
+            }
+        }
+        if (best < 0) return null
+        var hue = Math.toDegrees(atan2(sumB[best].toDouble(), sumA[best].toDouble())).toFloat()
+        if (hue < 0f) hue += 360f
+        return CoverSeed(hue)
+    }
+
+    /**
+     * Derive the player palette from the cover's seed hue. In light mode the formulas mirror
+     * player.html's relative OKLCH tokens; dark mode uses the same hue with inverted lightness.
+     */
+    fun playerPalette(seed: CoverSeed?, context: Context): PlayerPalette {
+        if (seed == null) return fallbackPalette(context)
+        val dark =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val h = seed.hueDegrees
+        return if (!dark) {
+            PlayerPalette(
+                card = oklch(0.91f, 0.052f, h),
+                text = oklch(0.25f, 0.052f, h),
+                soft = oklch(0.43f, 0.0585f, h),
+                main = oklch(0.45f, 0.1235f, h),
+                onMain = oklch(0.97f, 0.0195f, h),
+                side = oklch(0.81f, 0.0975f, h),
+                line = oklch(0.77f, 0.078f, h),
+            )
+        } else {
+            val baseCard = context.getAttrColorCompat(MR.attr.colorSurfaceContainerLow).defaultColor
+            val black = ColorUtils.calculateLuminance(baseCard) < 0.015
+            PlayerPalette(
+                card = oklch(if (black) 0.08f else 0.17f, 0.025f, h),
+                text = oklch(0.94f, 0.018f, h),
+                soft = oklch(0.78f, 0.036f, h),
+                main = oklch(0.80f, 0.115f, h),
+                onMain = oklch(0.16f, 0.02f, h),
+                side = oklch(0.25f, 0.045f, h),
+                line = oklch(0.37f, 0.05f, h),
+            )
+        }
+    }
+
+    private fun fallbackPalette(context: Context): PlayerPalette =
+        PlayerPalette(
+            card = context.getAttrColorCompat(MR.attr.colorSurfaceContainerLow).defaultColor,
+            text = context.getAttrColorCompat(MR.attr.colorOnSurface).defaultColor,
+            soft = context.getAttrColorCompat(MR.attr.colorOnSurfaceVariant).defaultColor,
+            main = context.getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary).defaultColor,
+            onMain = context.getAttrColorCompat(MR.attr.colorOnPrimary).defaultColor,
+            side = context.getAttrColorCompat(MR.attr.colorSurfaceContainerHigh).defaultColor,
+            line = context.getAttrColorCompat(MR.attr.colorOutlineVariant).defaultColor,
+        )
+
+    private fun linear(v: Float): Float =
+        if (v <= 0.04045f) v / 12.92f else ((v + 0.055f) / 1.055f).pow(2.4f)
+
+    private fun oklch(lightness: Float, chroma: Float, hueDegrees: Float): Int {
+        val hr = Math.toRadians(hueDegrees.toDouble())
+        val a = chroma * cos(hr).toFloat()
+        val b = chroma * sin(hr).toFloat()
+        val l_ = lightness + 0.3963377774f * a + 0.2158037573f * b
+        val m_ = lightness - 0.1055613458f * a - 0.0638541728f * b
+        val s_ = lightness - 0.0894841775f * a - 1.2914855480f * b
+        val l = l_ * l_ * l_
+        val m = m_ * m_ * m_
+        val s = s_ * s_ * s_
+        val r = 4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s
+        val g = -1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s
+        val bl = -0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s
+        fun gamma(v: Float): Int {
+            val c = v.coerceIn(0f, 1f)
+            val out = if (c <= 0.0031308f) 12.92f * c else 1.055f * c.pow(1f / 2.4f) - 0.055f
+            return (out * 255f + 0.5f).toInt().coerceIn(0, 255)
+        }
+        return Color.rgb(gamma(r), gamma(g), gamma(bl))
     }
 
     private const val ALPHA_THRESHOLD = 200

@@ -19,6 +19,8 @@
 package org.rivalafk.klyd.playback.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.util.AttributeSet
 import com.google.android.material.slider.Slider
 import kotlin.math.max
@@ -52,6 +54,21 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     /** Enables/disables wavy active-track rendering to match playback state. */
     fun setWaveEnabled(enabled: Boolean) {
         binding.seekBarSlider.setWaveEnabled(enabled)
+    }
+
+    /** Apply the cover-derived palette to the wave, knob and time labels. */
+    fun applyPalette(active: Int, inactive: Int, label: Int) {
+        val slider = binding.seekBarSlider
+        slider.trackActiveTintList = ColorStateList.valueOf(active)
+        slider.trackInactiveTintList = ColorStateList.valueOf(inactive)
+        slider.thumbTintList = ColorStateList.valueOf(active)
+        slider.setHaloTintList(
+            ColorStateList.valueOf(
+                Color.argb(0x38, Color.red(active), Color.green(active), Color.blue(active))
+            )
+        )
+        binding.seekBarPosition.setTextColor(label)
+        binding.seekBarDuration.setTextColor(label)
     }
 
     /** The current [Listener] attached to this instance. */

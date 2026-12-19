@@ -27,6 +27,7 @@ import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import androidx.annotation.ColorInt
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.shape.ShapeAppearanceModel
 
 /**
  * A playback icon button.
@@ -51,6 +52,54 @@ constructor(
     private var tintAnimator: ValueAnimator? = null
     private var targetTint: Int? = null
     private var displayedTint: Int? = null
+    private var playPauseDrawable: PlayPauseDrawable? = null
+    private var playingState: Boolean = false
+
+    /** True when this button hosts the morphing play/pause icon. */
+    val isPlayPauseButton: Boolean
+        get() = playPauseDrawable != null
+
+    /** Current playing state used by [PlaybackButtonRow] for corner/icon springs. */
+    val isPlayingState: Boolean
+        get() = playingState
+
+    /** Replace the selector icon with the continuous play/pause morph drawable. */
+    fun configurePlayPauseMorph() {
+        if (playPauseDrawable != null) return
+        val drawable = PlayPauseDrawable(context)
+        playPauseDrawable = drawable
+        setIcon(drawable)
+        (parent as? PlaybackButtonRow)?.onButtonMotionChanged(this)
+    }
+
+    /** Update playing state without going through a styles-driven icon swap. */
+    fun setPlaybackPlaying(playing: Boolean) {
+        playingState = playing
+        if (isChecked != playing) {
+            isChecked = playing
+        } else {
+            (parent as? PlaybackButtonRow)?.onButtonMotionChanged(this)
+        }
+    }
+
+    override fun setChecked(checked: Boolean) {
+        super.setChecked(checked)
+        // Material's state shape can run after a click or model update; let the row reapply
+        // its spring radius and keep the play state in sync.
+        (parent as? PlaybackButtonRow)?.onButtonMotionChanged(this)
+    }
+
+    /** Set the drawable's 0..1 morph progress (0 = play triangle, 1 = pause bars). */
+    fun setPlayPauseProgress(progress: Float) {
+        playPauseDrawable?.progress = progress
+    }
+
+    /** Apply an absolute corner radius in pixels while preserving the button background. */
+    fun applyCornerRadius(radiusPx: Float) {
+        setShapeAppearanceModel(
+            ShapeAppearanceModel.builder().setAllCornerSizes(radiusPx.coerceAtLeast(0f)).build()
+        )
+    }
 
     /**
      * Animate the icon tint to [color]. Used by the heart button so that it fades into the color

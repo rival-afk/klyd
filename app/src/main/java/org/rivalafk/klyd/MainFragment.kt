@@ -52,6 +52,7 @@ import org.rivalafk.klyd.detail.Show
 import org.rivalafk.klyd.home.HomeViewModel
 import org.rivalafk.klyd.home.Outer
 import org.rivalafk.klyd.list.ListViewModel
+import org.rivalafk.klyd.image.CoverPalette
 import org.rivalafk.klyd.music.IndexingState
 import org.rivalafk.klyd.music.MusicType
 import org.rivalafk.klyd.music.MusicViewModel
@@ -101,6 +102,7 @@ class MainFragment :
     private var lastCornerSize = Float.NaN
     private var maxScaleXDistance = 0f
     private var sheetRising: Boolean? = null
+    private var currentSheetColor: Int? = null
     @Inject lateinit var uiSettings: UISettings
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -230,7 +232,20 @@ class MainFragment :
         collectImmediately(musicModel.indexingState, ::updateIndexerState)
         collectImmediately(listModel.selected, selectionBackCallback::invalidateEnabled)
         collectImmediately(playbackModel.song, ::updateSong)
+        collectImmediately(playbackModel.coverSeed, ::updatePlayerPalette)
         collectImmediately(playbackModel.openPanel.flow, ::handlePanel)
+    }
+
+
+    private fun updatePlayerPalette(seed: CoverPalette.CoverSeed?) {
+        val binding = binding ?: return
+        val palette = CoverPalette.playerPalette(seed, requireContext())
+        if (palette.card == currentSheetColor) return
+        val hadColor = currentSheetColor != null
+        currentSheetColor = palette.card
+        val behavior =
+            binding.playbackSheet.coordinatorLayoutBehavior as PlaybackBottomSheetBehavior
+        behavior.setSheetColor(palette.card, animate = hadColor)
     }
 
     override fun onStart() {
@@ -268,6 +283,10 @@ class MainFragment :
 
     override fun onDestroyBinding(binding: FragmentMainBinding) {
         super.onDestroyBinding(binding)
+        val behavior =
+            binding.playbackSheet.coordinatorLayoutBehavior as? PlaybackBottomSheetBehavior
+        behavior?.cancelSheetColorAnimation()
+        currentSheetColor = null
         speedDialBackCallback = null
         sheetBackCallback = null
         detailBackCallback = null

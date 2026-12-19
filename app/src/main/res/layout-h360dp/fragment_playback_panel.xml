@@ -112,17 +112,9 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <LinearLayout
+            <org.rivalafk.klyd.playback.ui.button.PlaybackButtonRow
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
+                android:layout_height="wrap_content">
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_dislike"
                     style="@style/Widget.Klyd.Button.Playback.Plain"
@@ -131,11 +123,6 @@
                     android:contentDescription="@string/lbl_dislike"
                     app:icon="@drawable/ic_heart_broken_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
 
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_skip_prev"
@@ -146,11 +133,6 @@
                     app:icon="@drawable/ic_skip_prev_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_play_pause"
                     style="@style/Widget.Klyd.Button.Playback.Plain.Primary"
@@ -159,11 +141,6 @@
                     android:contentDescription="@string/desc_play_pause"
                     app:icon="@drawable/sel_playing_state_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
 
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_skip_next"
@@ -174,11 +151,6 @@
                     app:icon="@drawable/ic_skip_next_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_like"
                     style="@style/Widget.Klyd.Button.Playback.Plain"
@@ -188,25 +160,12 @@
                     app:icon="@drawable/sel_like_state_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+            </org.rivalafk.klyd.playback.ui.button.PlaybackButtonRow>
 
-            </LinearLayout>
-
-            <LinearLayout
+            <org.rivalafk.klyd.playback.ui.button.PlaybackButtonRow
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
+                android:layout_marginTop="@dimen/spacing_small">
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_repeat"
                     style="@style/Widget.Klyd.Button.Playback.Plain"
@@ -215,11 +174,6 @@
                     android:contentDescription="@string/desc_change_repeat"
                     app:icon="@drawable/ic_repeat_off_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
 
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_lyrics"
@@ -230,11 +184,6 @@
                     app:icon="@drawable/ic_lyrics_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
                 <org.rivalafk.klyd.playback.ui.button.PlaybackButton
                     android:id="@+id/playback_shuffle"
                     style="@style/Widget.Klyd.Button.Playback.Plain"
@@ -244,12 +193,7 @@
                     app:icon="@drawable/sel_shuffle_state_24"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium" />
 
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-            </LinearLayout>
+            </org.rivalafk.klyd.playback.ui.button.PlaybackButtonRow>
         </LinearLayout>
 
     </org.rivalafk.klyd.playback.ui.ForcedLTRFrameLayout>

@@ -19,6 +19,7 @@
 package org.rivalafk.klyd.ui
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.content.Context
 import android.util.AttributeSet
 import android.view.ContextThemeWrapper
@@ -30,6 +31,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.AttrRes
+import androidx.annotation.ColorInt
 import androidx.annotation.MenuRes
 import androidx.appcompat.R as AR
 import androidx.appcompat.view.SupportMenuInflater
@@ -66,6 +68,8 @@ constructor(
     private var menuItemClickListener: Toolbar.OnMenuItemClickListener? = null
     private var overflowClickListener: OnClickListener? = null
     private val actionButtons = mutableMapOf<Int, RippleFixMaterialButton>()
+    private var overflowButton: RippleFixMaterialButton? = null
+    private var contentPrimaryColor: Int? = null
     @SuppressLint("RestrictedApi") private var menuBuilder = MenuBuilder(context)
     private var centeredText = false
 
@@ -221,6 +225,17 @@ constructor(
     val titleContainer: View
         get() = binding.toolbarTitleContainer
 
+
+    /** Recolor title, subtitle, navigation and action icons for the player palette. */
+    fun setContentColors(@ColorInt primary: Int, @ColorInt secondary: Int) {
+        contentPrimaryColor = primary
+        binding.toolbarTitle.setTextColor(primary)
+        binding.toolbarSubtitle.setTextColor(secondary)
+        binding.toolbarNavigationButton.setIconTint(ColorStateList.valueOf(primary))
+        actionButtons.values.forEach { it.setIconTint(ColorStateList.valueOf(primary)) }
+        overflowButton?.setIconTint(ColorStateList.valueOf(primary))
+    }
+
     fun setNavigationOnClickListener(listener: OnClickListener) {
         binding.toolbarNavigationButton.setOnClickListener(listener)
     }
@@ -242,6 +257,7 @@ constructor(
     @SuppressLint("RestrictedApi")
     private fun rebuildActionButtons() {
         actionButtons.clear()
+        overflowButton = null
         binding.toolbarActionGroup.removeAllViews()
 
         val actionItems = mutableListOf<MenuItemImpl>()
@@ -263,7 +279,14 @@ constructor(
         }
 
         if (overflowItems.isNotEmpty()) {
-            binding.toolbarActionGroup.addView(createOverflowButton(overflowItems))
+            val btn = createOverflowButton(overflowItems)
+            overflowButton = btn
+            binding.toolbarActionGroup.addView(btn)
+        }
+        contentPrimaryColor?.let { color ->
+            val tint = ColorStateList.valueOf(color)
+            actionButtons.values.forEach { it.setIconTint(tint) }
+            overflowButton?.setIconTint(tint)
         }
 
         binding.toolbarActionGroup.isVisible = binding.toolbarActionGroup.isNotEmpty()

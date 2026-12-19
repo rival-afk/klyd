@@ -18,7 +18,10 @@
  
 package org.rivalafk.klyd.playback
 
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -44,6 +47,8 @@ import org.rivalafk.klyd.util.systemBarInsetsCompat
 class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: AttributeSet?) :
     BaseBottomSheetBehavior<V>(context, attributeSet) {
     lateinit var sheetBackgroundDrawable: MaterialShapeDrawable
+    private var sheetBackingDrawable: MaterialShapeDrawable? = null
+    private var colorAnimator: ValueAnimator? = null
 
     fun makeBackgroundDrawable(context: Context) {
         sheetBackgroundDrawable =
@@ -61,6 +66,37 @@ class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: Attr
                         ShapeAppearanceModel.Builder().build()
                     }
             }
+    }
+
+
+    /** Tint the whole playback sheet (mini bar + expanded player) to [color]. */
+    fun setSheetColor(color: Int, animate: Boolean = true) {
+        if (!::sheetBackgroundDrawable.isInitialized) return
+        val current = sheetBackgroundDrawable.fillColor?.defaultColor ?: color
+        colorAnimator?.cancel()
+        if (!animate || current == color) {
+            applySheetColor(color)
+            return
+        }
+        colorAnimator =
+            ValueAnimator.ofObject(ArgbEvaluator(), current, color).apply {
+                duration = 450L
+                addUpdateListener { applySheetColor(it.animatedValue as Int) }
+                start()
+            }
+    }
+
+    private fun applySheetColor(color: Int) {
+        val tint = ColorStateList.valueOf(color)
+        if (::sheetBackgroundDrawable.isInitialized) {
+            sheetBackgroundDrawable.fillColor = tint
+        }
+        sheetBackingDrawable?.fillColor = tint
+    }
+
+    fun cancelSheetColorAnimation() {
+        colorAnimator?.cancel()
+        colorAnimator = null
     }
 
     init {
@@ -86,6 +122,7 @@ class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: Attr
                 // element even as the actual "background" element is faded out.
                 MaterialShapeDrawable(sheetBackgroundDrawable.shapeAppearanceModel).apply {
                     fillColor = sheetBackgroundDrawable.fillColor
+                    sheetBackingDrawable = this
                 },
                 sheetBackgroundDrawable,
             ),

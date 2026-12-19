@@ -41,7 +41,7 @@ import org.rivalafk.musikr.Song
  * @author rival-afk (rival-afk)
  */
 class CoverPagerAdapter(
-    private val onLike: (Song) -> Boolean,
+    private val onLike: (Song, Boolean) -> Boolean,
 ) : FlexibleListAdapter<Song, CoverViewHolder>(CoverViewHolder.DIFF_CALLBACK) {
 
     override fun onCreateViewHolder(parent: ViewGroup, pos: Int) = CoverViewHolder.from(parent)
@@ -64,11 +64,12 @@ class CoverViewHolder private constructor(private val binding: ItemCoverBinding)
      * @param song The new [Song] to bind.
      * @param onLike Called when the cover is double-tapped.
      */
-    fun bind(song: Song, onLike: (Song) -> Boolean) {
+    fun bind(song: Song, onLike: (Song, Boolean) -> Boolean) {
         binding.cover.bind(song)
         binding.coverHeartLayer.removeAllViews()
-        binding.coverFastSeekOverlay.likeListener = {
-            if (onLike(song)) spawnHeart()
+        binding.coverFastSeekOverlay.resetTapSeries()
+        binding.coverFastSeekOverlay.likeListener = { startsSeries ->
+            if (onLike(song, startsSeries)) spawnHeart()
         }
     }
 
