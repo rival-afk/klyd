@@ -36,7 +36,7 @@ class StepperOverlay(context: Context, attrs: AttributeSet?) : View(context, att
     var likeListener: ((Boolean) -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    private val doubleTapTimeout = ViewConfiguration.get(context).doubleTapTimeout.toLong()
+    private val doubleTapTimeout = ViewConfiguration.getDoubleTapTimeout().toLong()
     private val seriesTimeout = (doubleTapTimeout * 2).coerceAtLeast(600L)
 
     private var downX = 0f
