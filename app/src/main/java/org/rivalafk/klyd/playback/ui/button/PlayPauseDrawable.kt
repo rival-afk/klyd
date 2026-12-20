@@ -58,29 +58,31 @@ class PlayPauseDrawable(context: Context) : Drawable() {
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
-        val scale = minOf(b.width(), b.height()) / 46f
-        val leftOffset = b.left + (b.width() - 46f * scale) / 2f
-        val topOffset = b.top + (b.height() - 46f * scale) / 2f
-        paint.strokeWidth = 5f * scale
+        val scale = minOf(b.width(), b.height()) / 24f
+        val leftOffset = b.left + (b.width() - 24f * scale) / 2f
+        val topOffset = b.top + (b.height() - 24f * scale) / 2f
+        paint.strokeWidth = 4.6f * scale
 
         fun mix(a: Float, c: Float) = a + (c - a) * progress
-        val l0x = mix(12f, 10f) * scale + leftOffset
-        val l0y = mix(7f, 7f) * scale + topOffset
-        val l1x = mix(25f, 15f) * scale + leftOffset
-        val l1y = mix(15f, 7f) * scale + topOffset
-        val l2x = mix(25f, 15f) * scale + leftOffset
-        val l2y = mix(31f, 39f) * scale + topOffset
-        val l3x = mix(12f, 10f) * scale + leftOffset
-        val l3y = mix(39f, 39f) * scale + topOffset
+        // Play triangle: rounded apex at the left, split at the vertical seam x = 13.3.
+        // Pause state: two vertical bar centre lines at x = 8.05 and x = 15.95.
+        val l0x = mix(9.4f, 8.05f) * scale + leftOffset
+        val l0y = mix(6.8f, 7.3f) * scale + topOffset
+        val l1x = mix(13.3f, 8.05f) * scale + leftOffset
+        val l1y = mix(9.4f, 7.3f) * scale + topOffset
+        val l2x = mix(13.3f, 8.05f) * scale + leftOffset
+        val l2y = mix(14.6f, 16.7f) * scale + topOffset
+        val l3x = mix(9.4f, 8.05f) * scale + leftOffset
+        val l3y = mix(17.2f, 16.7f) * scale + topOffset
 
-        val r0x = mix(25f, 31f) * scale + leftOffset
-        val r0y = mix(15f, 7f) * scale + topOffset
-        val r1x = mix(38f, 36f) * scale + leftOffset
-        val r1y = mix(23f, 7f) * scale + topOffset
-        val r2x = mix(38f, 36f) * scale + leftOffset
-        val r2y = mix(23f, 39f) * scale + topOffset
-        val r3x = mix(25f, 31f) * scale + leftOffset
-        val r3y = mix(31f, 39f) * scale + topOffset
+        val r0x = mix(13.3f, 15.95f) * scale + leftOffset
+        val r0y = mix(9.4f, 7.3f) * scale + topOffset
+        val r1x = mix(17.2f, 15.95f) * scale + leftOffset
+        val r1y = mix(12f, 7.3f) * scale + topOffset
+        val r2x = mix(17.2f, 15.95f) * scale + leftOffset
+        val r2y = mix(12f, 16.7f) * scale + topOffset
+        val r3x = mix(13.3f, 15.95f) * scale + leftOffset
+        val r3y = mix(14.6f, 16.7f) * scale + topOffset
 
         left.reset()
         left.moveTo(l0x, l0y)

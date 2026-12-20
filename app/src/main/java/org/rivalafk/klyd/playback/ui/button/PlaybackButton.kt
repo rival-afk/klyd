@@ -23,6 +23,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
+import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import androidx.annotation.ColorInt
@@ -48,6 +49,16 @@ constructor(
     defStyleAttr: Int = com.google.android.material.R.attr.materialButtonStyle,
 ) : MaterialButton(context, attrs, defStyleAttr) {
     private val emphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
+
+    init {
+        // The row animates the button's width. With the default start gravity, MaterialButton
+        // pins an icon-only compound drawable to the padding edge, so the icon appears to slide
+        // with the left border as the button widens. Text-start gravity plus centered alignment
+        // makes MaterialButton recompute the icon offset from the live button width, keeping the
+        // icon equidistant from both edges while the width springs.
+        textAlignment = View.TEXT_ALIGNMENT_CENTER
+        setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START)
+    }
 
     private var tintAnimator: ValueAnimator? = null
     private var targetTint: Int? = null

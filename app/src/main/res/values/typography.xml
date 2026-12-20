@@ -227,4 +227,41 @@
         <item name="android:letterSpacing">-0.0021666667</item>
     </style>
 
+    <!--
+    Track typography follows YouTube Music's hierarchy: Roboto Medium titles at 14/16/18sp
+    with zero tracking, and Roboto Regular secondary lines at 14/16sp. Font padding is
+    disabled and line spacing tightened so the two-line stack sits like a compact track row.
+    -->
+    <style name="TextAppearance.Klyd.Track.Title" parent="@android:style/TextAppearance.Material">
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">1.05</item>
+    </style>
+
+    <style name="TextAppearance.Klyd.Track.Title.Large">
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="TextAppearance.Klyd.Track.Title.Compact">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="TextAppearance.Klyd.Track.Subtitle" parent="@android:style/TextAppearance.Material">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">1.05</item>
+    </style>
+
+    <style name="TextAppearance.Klyd.Track.Subtitle.Large">
+        <item name="android:textSize">16sp</item>
+    </style>
+
 </resources>

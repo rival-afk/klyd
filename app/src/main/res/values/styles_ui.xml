@@ -224,16 +224,16 @@
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">1</item>
         <item name="android:layout_marginStart">@dimen/spacing_medium</item>
+        <item name="android:includeFontPadding">false</item>
     </style>
 
     <style name="Widget.Klyd.TextView.Item.Primary" parent="Widget.Klyd.TextView.Item.Base">
-        <item name="android:textAppearance">?attr/textAppearanceTitleMedium
-        </item>
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Title</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
     <style name="Widget.Klyd.TextView.Item.Secondary" parent="Widget.Klyd.TextView.Item.Base">
-        <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Subtitle</item>
         <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 
@@ -274,6 +274,36 @@
         <item name="android:ellipsize">end</item>
         <item name="android:textColor">?android:attr/textColorSecondary</item>
         <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
+    </style>
+
+    <!-- YouTube Music-inspired two-line track stack for the mini player and playback panel. -->
+    <style name="Widget.Klyd.TextView.Track.Base" parent="Widget.Klyd.TextView.Base">
+        <item name="android:ellipsize">marquee</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:marqueeRepeatLimit">marquee_forever</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="Widget.Klyd.TextView.Track.Title" parent="Widget.Klyd.TextView.Track.Base">
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Title</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="Widget.Klyd.TextView.Track.Title.Large" parent="Widget.Klyd.TextView.Track.Title">
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Title.Large</item>
+    </style>
+
+    <style name="Widget.Klyd.TextView.Track.Title.Compact" parent="Widget.Klyd.TextView.Track.Title">
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Title.Compact</item>
+    </style>
+
+    <style name="Widget.Klyd.TextView.Track.Subtitle" parent="Widget.Klyd.TextView.Track.Base">
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Subtitle</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <style name="Widget.Klyd.TextView.Track.Subtitle.Large" parent="Widget.Klyd.TextView.Track.Subtitle">
+        <item name="android:textAppearance">@style/TextAppearance.Klyd.Track.Subtitle.Large</item>
     </style>
 
     <style name="Widget.Klyd.TextView.Header" parent="Widget.Klyd.TextView.Base">

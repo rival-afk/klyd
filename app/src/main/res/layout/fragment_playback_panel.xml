@@ -49,21 +49,20 @@
 
         <TextView
             android:id="@+id/playback_song"
-            style="@style/Widget.Klyd.TextView.Primary.Compact"
+            style="@style/Widget.Klyd.TextView.Track.Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fallbackLineSpacing="false"
             tools:text="Song Name" />
 
         <TextView
             android:id="@+id/playback_artist"
-            style="@style/Widget.Klyd.TextView.Secondary.Compact"
+            style="@style/Widget.Klyd.TextView.Track.Subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fallbackLineSpacing="false"
             tools:text="Artist Name" />
 
     </LinearLayout>
+
     <org.rivalafk.klyd.playback.ui.ForcedLTRFrameLayout
         android:id="@+id/playback_controls_wrapper"
         android:layout_width="0dp"

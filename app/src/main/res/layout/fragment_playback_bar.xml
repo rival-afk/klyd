@@ -18,7 +18,7 @@
 
     <TextView
         android:id="@+id/playback_song"
-        style="@style/Widget.Klyd.TextView.Primary.Compact"
+        style="@style/Widget.Klyd.TextView.Track.Title.Compact"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/spacing_small"
@@ -32,13 +32,11 @@
 
     <TextView
         android:id="@+id/playback_info"
-        style="@style/Widget.Klyd.TextView.Secondary.Compact"
+        style="@style/Widget.Klyd.TextView.Track.Subtitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/spacing_small"
         android:layout_marginEnd="@dimen/spacing_tiny"
-        android:ellipsize="marquee"
-        android:marqueeRepeatLimit="marquee_forever"
         app:layout_constraintBottom_toBottomOf="@+id/playback_cover"
         app:layout_constraintEnd_toStartOf="@+id/playback_controls_wrapper"
         app:layout_constraintStart_toEndOf="@+id/playback_cover"

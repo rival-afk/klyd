@@ -51,26 +51,23 @@
 
         <TextView
             android:id="@+id/playback_song"
-            style="@style/Widget.Klyd.TextView.Primary"
+            style="@style/Widget.Klyd.TextView.Track.Title.Large"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fallbackLineSpacing="false"
             tools:text="Song Name" />
 
         <TextView
             android:id="@+id/playback_artist"
-            style="@style/Widget.Klyd.TextView.Secondary.Marquee"
+            style="@style/Widget.Klyd.TextView.Track.Subtitle.Large"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fallbackLineSpacing="false"
             tools:text="Artist Name" />
 
         <TextView
             android:id="@+id/playback_album"
-            style="@style/Widget.Klyd.TextView.Secondary.Marquee"
+            style="@style/Widget.Klyd.TextView.Track.Subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fallbackLineSpacing="false"
             tools:text="Album Name" />
 
     </LinearLayout>
