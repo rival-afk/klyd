@@ -51,6 +51,7 @@ import org.rivalafk.klyd.playback.ui.StyledSeekBar
 import org.rivalafk.klyd.playback.ui.swiper.CarouselTransformer
 import org.rivalafk.klyd.playback.ui.swiper.CoverPagerAdapter
 import org.rivalafk.klyd.playback.ui.swiper.UserAwarePagerCallback
+import org.rivalafk.klyd.ui.TrackTextAnimator
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.klyd.util.collectImmediately
 import org.rivalafk.klyd.util.dampen
@@ -88,7 +89,10 @@ class PlaybackPanelFragment :
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
     private var lyricsJob: Job? = null
     private var styledSongUid: Music.UID? = null
+    private var displayedSongUid: Music.UID? = null
+    private var displayedAlbum: String? = null
     private var playerPalette: CoverPalette.PlayerPalette? = null
+    private var trackTextAnimator: TrackTextAnimator? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -98,6 +102,7 @@ class PlaybackPanelFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onBindingCreated(binding, savedInstanceState)
+        trackTextAnimator = TrackTextAnimator(binding.root)
 
         // --- UI SETUP ---
         binding.root.setOnApplyWindowInsetsListener { view, insets ->
@@ -244,7 +249,16 @@ class PlaybackPanelFragment :
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
         styledSongUid = null
+        displayedSongUid = null
+        displayedAlbum = null
         playerPalette = null
+        val album = binding.playbackAlbum
+        if (album != null) {
+            trackTextAnimator?.cancel(binding.playbackSong, binding.playbackArtist, album)
+        } else {
+            trackTextAnimator?.cancel(binding.playbackSong, binding.playbackArtist)
+        }
+        trackTextAnimator = null
         binding.playbackSong.isSelected = false
         binding.playbackArtist.isSelected = false
         binding.playbackAlbum?.isSelected = false
@@ -301,11 +315,30 @@ class PlaybackPanelFragment :
         val binding = requireBinding()
         val context = requireContext()
         L.d("Updating song display: $song")
-        binding.playbackSong.text = song.name.resolve(context)
-        binding.playbackArtist.text = song.artists.resolveNames(context)
+        val animate = displayedSongUid != null && displayedSongUid != song.uid
+        displayedSongUid = song.uid
+        val title = song.name.resolve(context)
+        val artist = song.artists.resolveNames(context)
         val playlist = playbackModel.parent.value as? Playlist
-        binding.playbackAlbum?.text = playlist?.name?.resolve(context).orEmpty()
-        binding.playbackAlbum?.visibility = if (playlist != null) View.VISIBLE else View.GONE
+        val albumText = playlist?.name?.resolve(context).orEmpty()
+        val albumChanged = playlist != null && displayedAlbum != albumText
+        displayedAlbum = if (playlist != null) albumText else null
+        val animator = trackTextAnimator
+        if (animator != null) {
+            animator.set(binding.playbackSong, title, animate, staggerMs = 0L, offsetDp = 4f)
+            animator.set(binding.playbackArtist, artist, animate, staggerMs = 35L, offsetDp = 5f)
+        } else {
+            binding.playbackSong.text = title
+            binding.playbackArtist.text = artist
+        }
+        binding.playbackAlbum?.apply {
+            if (animator != null && playlist != null) {
+                animator.set(this, albumText, animate || albumChanged, staggerMs = 70L, offsetDp = 5f)
+            } else {
+                text = albumText
+            }
+            visibility = if (playlist != null) View.VISIBLE else View.GONE
+        }
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
         if (styledSongUid != song.uid) {
             styledSongUid = song.uid

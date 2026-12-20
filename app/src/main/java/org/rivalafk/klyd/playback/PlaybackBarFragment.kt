@@ -30,8 +30,10 @@ import org.rivalafk.klyd.image.CoverPalette
 import org.rivalafk.klyd.music.resolve
 import org.rivalafk.klyd.music.resolveNames
 import org.rivalafk.klyd.playback.state.RepeatMode
+import org.rivalafk.klyd.ui.TrackTextAnimator
 import org.rivalafk.klyd.ui.ViewBindingFragment
 import org.rivalafk.klyd.util.collectImmediately
+import org.rivalafk.musikr.Music
 import org.rivalafk.musikr.Song
 import timber.log.Timber as L
 
@@ -44,6 +46,8 @@ import timber.log.Timber as L
 class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
+    private var trackTextAnimator: TrackTextAnimator? = null
+    private var displayedSongUid: Music.UID? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackBarBinding.inflate(inflater)
@@ -53,6 +57,7 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
         savedInstanceState: Bundle?,
     ) {
         super.onBindingCreated(binding, savedInstanceState)
+        trackTextAnimator = TrackTextAnimator(binding.root)
 
         // --- UI SETUP ---
         binding.root.apply {
@@ -87,6 +92,9 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
         super.onDestroyBinding(binding)
         binding.playbackSecondaryAction.clearPendingIcon()
         // Marquee elements leak if they are not disabled when the views are destroyed.
+        trackTextAnimator?.cancel(binding.playbackSong, binding.playbackInfo)
+        trackTextAnimator = null
+        displayedSongUid = null
         binding.playbackSong.isSelected = false
         binding.playbackInfo.isSelected = false
     }
@@ -99,9 +107,19 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
 
         val context = requireContext()
         val binding = requireBinding()
+        val animate = displayedSongUid != null && displayedSongUid != song.uid
+        displayedSongUid = song.uid
         binding.playbackCover.bind(song)
-        binding.playbackSong.text = song.name.resolve(context)
-        binding.playbackInfo.text = song.artists.resolveNames(context)
+        val title = song.name.resolve(context)
+        val info = song.artists.resolveNames(context)
+        val animator = trackTextAnimator
+        if (animator != null) {
+            animator.set(binding.playbackSong, title, animate, staggerMs = 0L, offsetDp = 4f)
+            animator.set(binding.playbackInfo, info, animate, staggerMs = 35L, offsetDp = 5f)
+        } else {
+            binding.playbackSong.text = title
+            binding.playbackInfo.text = info
+        }
         binding.playbackProgressBar.max = song.durationMs.msToDs().toInt()
     }
 

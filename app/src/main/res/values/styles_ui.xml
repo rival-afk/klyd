@@ -282,6 +282,8 @@
         <item name="android:singleLine">true</item>
         <item name="android:marqueeRepeatLimit">marquee_forever</item>
         <item name="android:includeFontPadding">false</item>
+        <item name="android:requiresFadingEdge">horizontal</item>
+        <item name="android:fadingEdgeLength">@dimen/spacing_medium</item>
     </style>
 
     <style name="Widget.Klyd.TextView.Track.Title" parent="Widget.Klyd.TextView.Track.Base">
