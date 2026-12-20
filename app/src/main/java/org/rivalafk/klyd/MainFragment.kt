@@ -22,6 +22,7 @@ import androidx.appcompat.widget.TooltipCompat
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import androidx.activity.BackEventCompat
@@ -29,6 +30,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
@@ -60,6 +64,7 @@ import org.rivalafk.klyd.playback.OpenPanel
 import org.rivalafk.klyd.playback.PlaybackBottomSheetBehavior
 import org.rivalafk.klyd.playback.PlaybackViewModel
 import org.rivalafk.klyd.playback.queue.QueueBottomSheetBehavior
+import org.rivalafk.klyd.ui.CoverThemeApplier
 import org.rivalafk.klyd.ui.DialogAwareNavigationListener
 import org.rivalafk.klyd.ui.UISettings
 import org.rivalafk.klyd.ui.ViewBindingFragment
@@ -103,6 +108,8 @@ class MainFragment :
     private var maxScaleXDistance = 0f
     private var sheetRising: Boolean? = null
     private var currentSheetColor: Int? = null
+    private var coverTheme: CoverThemeApplier? = null
+    private var coverThemeCallbacks: FragmentManager.FragmentLifecycleCallbacks? = null
     @Inject lateinit var uiSettings: UISettings
 
     override fun onCreate(savedInstanceState: Bundle?) {
