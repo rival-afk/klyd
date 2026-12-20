@@ -31,6 +31,7 @@ import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.R as AppCompatR
 import androidx.appcompat.widget.SwitchCompat
@@ -108,7 +109,7 @@ class CoverThemeApplier(private val context: Context) {
         }
         if (view is CardView) {
             mapColorStateList(view.cardBackgroundColor, backgroundMap)?.let {
-                view.cardBackgroundColor = it
+                view.setCardBackgroundColor(it)
             }
         }
     }
@@ -154,17 +155,21 @@ class CoverThemeApplier(private val context: Context) {
             view.indeterminateTintList?.let { tint ->
                 mapColorStateList(tint, backgroundMap)?.let { view.indeterminateTintList = it }
             }
+        }
+        if (view is SeekBar) {
             view.thumbTintList?.let { tint ->
                 mapColorStateList(tint, backgroundMap)?.let { view.thumbTintList = it }
             }
         }
-        if (view is BaseProgressIndicator) {
-            val colors = view.indicatorColor
-            val mapped = colors.map { backgroundMap[it] ?: it }.toIntArray()
-            if (!mapped.contentEquals(colors)) {
-                view.setIndicatorColor(*mapped)
+        if (view is BaseProgressIndicator<*>) {
+            val colors = view.getIndicatorColor()
+            if (colors != null && colors.isNotEmpty()) {
+                val mapped = IntArray(colors.size) { i -> backgroundMap[colors[i]] ?: colors[i] }
+                if (!mapped.contentEquals(colors)) {
+                    view.setIndicatorColor(*mapped)
+                }
             }
-            val track = view.trackColor
+            val track = view.getTrackColor()
             backgroundMap[track]?.let { if (it != track) view.setTrackColor(it) }
         }
         if (view is Slider) {
@@ -241,20 +246,13 @@ class CoverThemeApplier(private val context: Context) {
     }
 
     private fun mapColorStateList(colors: ColorStateList, map: Map<Int, Int>): ColorStateList? {
-        val states = colors.states
-        val values = colors.colors
-        var changed = false
-        val mapped = IntArray(values.size)
-        for (i in values.indices) {
-            val next = map[values[i]]
-            if (next != null && next != values[i]) {
-                mapped[i] = next
-                changed = true
-            } else {
-                mapped[i] = values[i]
-            }
-        }
-        return if (changed) ColorStateList(states, mapped) else null
+        // Keep multi-state selectors (checked/disabled colours) intact; only remap single-colour
+        // tint lists whose value we can identify reliably.
+        if (colors.isStateful) return null
+        val current = colors.defaultColor
+        val next = map[current] ?: return null
+        if (next == current) return null
+        return ColorStateList.valueOf(next)
     }
 
     private fun buildBackgroundMap(
