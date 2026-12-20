@@ -51,6 +51,7 @@ import com.leinardi.android.speeddial.SpeedDialView
 import kotlin.math.roundToInt
 import kotlinx.parcelize.Parcelize
 import org.rivalafk.klyd.R
+import org.rivalafk.klyd.image.CoverPalette
 import org.rivalafk.klyd.util.getAttrColorCompat
 import org.rivalafk.klyd.util.getAttrResourceId
 import org.rivalafk.klyd.util.getDimen
@@ -87,6 +88,8 @@ class ThemedSpeedDialView : SpeedDialView {
             MR.style.Motion_Material3_Spring_Standard_Fast_Effects,
         )
     private val argbEvaluator = ArgbEvaluator()
+    private val actionViews = mutableListOf<FabWithLabelView>()
+    private var appPalette: CoverPalette.AppPalette? = null
 
     constructor(context: Context) : super(context)
 
@@ -140,6 +143,37 @@ class ThemedSpeedDialView : SpeedDialView {
                 }
             },
         )
+    }
+
+    /** Applies the app-wide cover palette to the main FAB, overlay, and existing action rows. */
+    fun applyPalette(palette: CoverPalette.AppPalette) {
+        appPalette = palette
+        mainFabClosedBackgroundColor = palette.primaryContainer
+        mainFabClosedIconColor = palette.onPrimaryContainer
+        mainFabOpenedBackgroundColor = palette.primary
+        mainFabOpenedIconColor = palette.onPrimary
+        mainFabAnimation?.cancel()
+        mainFabAnimation = null
+        mainFab.backgroundTintList =
+            ColorStateList.valueOf(
+                if (isOpen) mainFabOpenedBackgroundColor else mainFabClosedBackgroundColor,
+            )
+        mainFab.imageTintList =
+            ColorStateList.valueOf(
+                if (isOpen) mainFabOpenedIconColor else mainFabClosedIconColor,
+            )
+        overlayLayout?.setBackgroundColor(palette.surface.withModulatedAlpha(0.87f))
+        actionViews.forEach { updateActionView(it, palette) }
+    }
+
+    private fun updateActionView(view: FabWithLabelView, palette: CoverPalette.AppPalette) {
+        view.fab.apply {
+            backgroundTintList = ColorStateList.valueOf(palette.surface)
+            imageTintList = ColorStateList.valueOf(palette.primary)
+        }
+        (view.labelBackground.background as? MaterialShapeDrawable)?.fillColor =
+            ColorStateList.valueOf(palette.surface)
+        (view.labelBackground.getChildAt(0) as? TextView)?.setTextColor(palette.textSoft)
     }
 
     private fun createMainFabAnimation(isOpen: Boolean): MainFabAnimation {
@@ -222,8 +256,10 @@ class ThemedSpeedDialView : SpeedDialView {
 
         val overlayLayout = overlayLayout
         if (overlayLayout != null) {
-            val surfaceColor = context.getAttrColorCompat(MR.attr.colorSurface)
-            val overlayColor = surfaceColor.defaultColor.withModulatedAlpha(0.87f)
+            val surfaceColor =
+                appPalette?.surface
+                    ?: context.getAttrColorCompat(MR.attr.colorSurface).defaultColor
+            val overlayColor = surfaceColor.withModulatedAlpha(0.87f)
             overlayLayout.setBackgroundColor(overlayColor)
         }
         // Fix default margins added by library
@@ -243,10 +279,19 @@ class ThemedSpeedDialView : SpeedDialView {
         animate: Boolean,
     ): FabWithLabelView? {
         val context = context
-        val fabImageTintColor = context.getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
-        val fabBackgroundColor = context.getAttrColorCompat(MR.attr.colorSurface)
-        val labelColor = context.getAttrColorCompat(android.R.attr.textColorSecondary)
-        val labelBackgroundColor = context.getAttrColorCompat(MR.attr.colorSurface)
+        val palette = appPalette
+        val fabImageTintColor =
+            palette?.primary
+                ?: context.getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary).defaultColor
+        val fabBackgroundColor =
+            palette?.surface
+                ?: context.getAttrColorCompat(MR.attr.colorSurface).defaultColor
+        val labelColor =
+            palette?.textSoft
+                ?: context.getAttrColorCompat(android.R.attr.textColorSecondary).defaultColor
+        val labelBackgroundColor =
+            palette?.surface
+                ?: context.getAttrColorCompat(MR.attr.colorSurface).defaultColor
         val labelElevation = context.getDimen(MR.dimen.m3_card_elevated_elevation)
         val cornerRadius = context.getDimenPixels(R.dimen.spacing_medium)
         val actionItem =
@@ -256,14 +301,15 @@ class ThemedSpeedDialView : SpeedDialView {
                     actionItem.getFabImageDrawable(null),
                 )
                 .setLabel(actionItem.getLabel(context))
-                .setFabImageTintColor(fabImageTintColor.defaultColor)
-                .setFabBackgroundColor(fabBackgroundColor.defaultColor)
-                .setLabelColor(labelColor.defaultColor)
-                .setLabelBackgroundColor(labelBackgroundColor.defaultColor)
+                .setFabImageTintColor(fabImageTintColor)
+                .setFabBackgroundColor(fabBackgroundColor)
+                .setLabelColor(labelColor)
+                .setLabelBackgroundColor(labelBackgroundColor)
                 .setLabelClickable(actionItem.isLabelClickable)
                 .setTheme(actionItem.theme)
                 .create()
         return super.addActionItem(actionItem, position, animate)?.apply {
+            actionViews.add(this)
             fab.apply {
                 updateLayoutParams<MarginLayoutParams> {
                     val rightMargin = context.getDimenPixels(R.dimen.spacing_tiny)
@@ -288,7 +334,7 @@ class ThemedSpeedDialView : SpeedDialView {
                 setContentPadding(spacingSmall, spacingSmall, spacingSmall, spacingSmall)
                 background =
                     MaterialShapeDrawable.createWithElevationOverlay(context).apply {
-                        fillColor = labelBackgroundColor
+                        fillColor = ColorStateList.valueOf(labelBackgroundColor)
                         elevation = labelElevation
                         setCornerSize(cornerRadius.toFloat())
                     }

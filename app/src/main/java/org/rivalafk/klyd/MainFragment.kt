@@ -124,6 +124,8 @@ class MainFragment :
     override fun onBindingCreated(binding: FragmentMainBinding, savedInstanceState: Bundle?) {
         super.onBindingCreated(binding, savedInstanceState)
 
+        coverTheme = CoverThemeApplier(requireContext())
+
         val playbackSheetBehavior =
             binding.playbackSheet.coordinatorLayoutBehavior as PlaybackBottomSheetBehavior
         playbackSheetBehavior.uiSettings = uiSettings
@@ -247,6 +249,10 @@ class MainFragment :
     private fun updatePlayerPalette(seed: CoverPalette.CoverSeed?) {
         val binding = binding ?: return
         val palette = CoverPalette.playerPalette(seed, requireContext())
+        val appPalette = CoverPalette.appPalette(seed, requireContext())
+        coverTheme?.update(appPalette)
+        binding.homeNewPlaylistFab.applyPalette(appPalette)
+        activity?.window?.decorView?.let { coverTheme?.applyToTree(it) }
         if (palette.card == currentSheetColor) return
         val hadColor = currentSheetColor != null
         currentSheetColor = palette.card
@@ -265,6 +271,29 @@ class MainFragment :
         // Listener could still reasonably fire even if we clear the binding, attach/detach
         // our pre-draw listener our listener in onStart/onStop respectively.
         binding.playbackSheet.viewTreeObserver.addOnPreDrawListener(this@MainFragment)
+
+        val activity = requireActivity()
+        val callbacks =
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: FragmentManager,
+                    f: Fragment,
+                    v: View,
+                    savedInstanceState: Bundle?,
+                ) {
+                    coverTheme?.applyToTree(v)
+                    if (f is DialogFragment) {
+                        v.post {
+                            f.dialog?.window?.decorView?.let { decor ->
+                                coverTheme?.applyToTree(decor)
+                            }
+                        }
+                    }
+                }
+            }
+        activity.supportFragmentManager.registerFragmentLifecycleCallbacks(callbacks, true)
+        coverThemeCallbacks = callbacks
+        coverTheme?.applyToTree(activity.window.decorView)
     }
 
     override fun onResume() {
@@ -286,10 +315,19 @@ class MainFragment :
         requireNotNull(navigationListener) { "NavigationListener was not available" }
             .release(binding.exploreNavHost.findNavController())
         binding.playbackSheet.viewTreeObserver.removeOnPreDrawListener(this)
+        coverThemeCallbacks?.let {
+            requireActivity().supportFragmentManager.unregisterFragmentLifecycleCallbacks(it)
+        }
+        coverThemeCallbacks = null
     }
 
     override fun onDestroyBinding(binding: FragmentMainBinding) {
         super.onDestroyBinding(binding)
+        coverThemeCallbacks?.let {
+            requireActivity().supportFragmentManager.unregisterFragmentLifecycleCallbacks(it)
+        }
+        coverThemeCallbacks = null
+        coverTheme = null
         val behavior =
             binding.playbackSheet.coordinatorLayoutBehavior as? PlaybackBottomSheetBehavior
         behavior?.cancelSheetColorAnimation()
