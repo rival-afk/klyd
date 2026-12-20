@@ -194,6 +194,38 @@ object CoverPalette {
         val line: Int,
     )
 
+    /**
+     * App-wide Material color roles derived from the same cover seed as [PlayerPalette].
+     * Keeping the standard role names lets existing theme attributes be remapped onto these
+     * values without recreating the activity when the track changes.
+     */
+    data class AppPalette(
+        val surface: Int,
+        val surfaceDim: Int,
+        val containerLowest: Int,
+        val containerLow: Int,
+        val container: Int,
+        val containerHigh: Int,
+        val containerHighest: Int,
+        val surfaceVariant: Int,
+        val text: Int,
+        val textSoft: Int,
+        val primary: Int,
+        val onPrimary: Int,
+        val primaryContainer: Int,
+        val onPrimaryContainer: Int,
+        val secondary: Int,
+        val onSecondary: Int,
+        val secondaryContainer: Int,
+        val onSecondaryContainer: Int,
+        val tertiary: Int,
+        val onTertiary: Int,
+        val tertiaryContainer: Int,
+        val onTertiaryContainer: Int,
+        val outline: Int,
+        val outlineVariant: Int,
+    )
+
     /** Load [cover] and extract its dominant hue. */
     suspend fun seed(
         context: Context,
@@ -221,25 +253,30 @@ object CoverPalette {
     }
 
     /**
-     * The same hue selection as player.html: convert sampled pixels to OKLab, discard
-     * near-grayscale pixels, and vote into 36 ten-degree hue bins using unit chroma vectors.
+     * Convert sampled pixels to OKLab, discard near-grayscale pixels, and vote into 36
+     * ten-degree hue bins weighted by chroma. A minimum share of chromatic pixels is required so
+     * a nearly white or greyscale cover with a tiny coloured detail/noise stays neutral instead of
+     * painting the UI with that detail's hue.
      */
     fun seed(bitmap: Bitmap): CoverSeed? {
         val width = bitmap.width
         val height = bitmap.height
         if (width <= 0 || height <= 0) return null
         val bins = 36
-        val counts = IntArray(bins)
+        val weights = FloatArray(bins)
         val sumA = FloatArray(bins)
         val sumB = FloatArray(bins)
         val stepX = max(1, width / MAX_SAMPLES)
         val stepY = max(1, height / MAX_SAMPLES)
+        var sampled = 0
+        var chromatic = 0
         var y = 0
         while (y < height) {
             var x = 0
             while (x < width) {
                 val pixel = bitmap.getPixel(x, y)
                 if (Color.alpha(pixel) >= ALPHA_THRESHOLD) {
+                    sampled++
                     val r = linear(Color.red(pixel) / 255f)
                     val g = linear(Color.green(pixel) / 255f)
                     val b = linear(Color.blue(pixel) / 255f)
@@ -252,33 +289,39 @@ object CoverPalette {
                     val a = 1.9779984951f * l_ - 2.4285922050f * m_ + 0.4505937099f * s_
                     val bb = 0.0259040371f * l_ + 0.7827717662f * m_ - 0.8086757660f * s_
                     val chroma = sqrt(a * a + bb * bb)
-                    if (chroma >= 0.04f) {
+                    if (chroma >= MIN_SEED_CHROMA) {
+                        chromatic++
                         var hue = Math.toDegrees(atan2(bb, a).toDouble()).toFloat()
                         if (hue < 0f) hue += 360f
                         val bin = (hue / 10f).toInt().coerceIn(0, bins - 1)
-                        counts[bin]++
-                        sumA[bin] += a / chroma
-                        sumB[bin] += bb / chroma
+                        weights[bin] += chroma
+                        sumA[bin] += a
+                        sumB[bin] += bb
                     }
                 }
                 x += stepX
             }
             y += stepY
         }
+        if (sampled == 0 || chromatic.toFloat() / sampled < MIN_CHROMATIC_SHARE) return null
         var best = -1
-        var bestScore = 0
+        var bestScore = 0f
         for (i in 0 until bins) {
             val score =
-                counts[(i + bins - 1) % bins] +
-                    counts[i] +
-                    counts[(i + 1) % bins]
+                weights[(i + bins - 1) % bins] +
+                    weights[i] +
+                    weights[(i + 1) % bins]
             if (score > bestScore) {
                 bestScore = score
                 best = i
             }
         }
-        if (best < 0) return null
-        var hue = Math.toDegrees(atan2(sumB[best].toDouble(), sumA[best].toDouble())).toFloat()
+        if (best < 0 || bestScore <= 0f) return null
+        val prev = (best + bins - 1) % bins
+        val next = (best + 1) % bins
+        val hueX = sumA[prev] + sumA[best] + sumA[next]
+        val hueY = sumB[prev] + sumB[best] + sumB[next]
+        var hue = Math.toDegrees(atan2(hueY, hueX).toDouble()).toFloat()
         if (hue < 0f) hue += 360f
         return CoverSeed(hue)
     }
@@ -318,6 +361,91 @@ object CoverPalette {
         }
     }
 
+    /**
+     * Build the app-wide palette. When the cover has no reliable hue the exact monochrome theme
+     * colors are returned, so near-white/greyscale artwork leaves the app neutral.
+     */
+    fun appPalette(seed: CoverSeed?, context: Context): AppPalette {
+        if (seed == null) return fallbackAppPalette(context)
+        val player = playerPalette(seed, context)
+        val dark =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val surface = player.card
+        val side = player.side
+        return AppPalette(
+            surface = surface,
+            surfaceDim =
+                if (dark) ColorUtils.blendARGB(surface, Color.BLACK, 0.14f)
+                else ColorUtils.blendARGB(surface, side, 0.5f),
+            containerLowest = surface,
+            containerLow = ColorUtils.blendARGB(surface, side, 0.16f),
+            container = ColorUtils.blendARGB(surface, side, 0.30f),
+            containerHigh = ColorUtils.blendARGB(surface, side, 0.48f),
+            containerHighest = ColorUtils.blendARGB(surface, side, 0.65f),
+            surfaceVariant = ColorUtils.blendARGB(surface, side, 0.30f),
+            text = player.text,
+            textSoft = player.soft,
+            primary = player.main,
+            onPrimary = player.onMain,
+            primaryContainer = player.side,
+            onPrimaryContainer = player.text,
+            secondary = player.main,
+            onSecondary = player.onMain,
+            secondaryContainer = player.side,
+            onSecondaryContainer = player.text,
+            tertiary = player.main,
+            onTertiary = player.onMain,
+            tertiaryContainer = player.side,
+            onTertiaryContainer = player.text,
+            outline = player.line,
+            outlineVariant = ColorUtils.blendARGB(surface, player.line, 0.55f),
+        )
+    }
+
+    private fun fallbackAppPalette(context: Context): AppPalette =
+        AppPalette(
+            surface = context.getAttrColorCompat(MR.attr.colorSurface).defaultColor,
+            surfaceDim = context.getAttrColorCompat(MR.attr.colorSurfaceDim).defaultColor,
+            containerLowest =
+                context.getAttrColorCompat(MR.attr.colorSurfaceContainerLowest).defaultColor,
+            containerLow =
+                context.getAttrColorCompat(MR.attr.colorSurfaceContainerLow).defaultColor,
+            container = context.getAttrColorCompat(MR.attr.colorSurfaceContainer).defaultColor,
+            containerHigh =
+                context.getAttrColorCompat(MR.attr.colorSurfaceContainerHigh).defaultColor,
+            containerHighest =
+                context.getAttrColorCompat(MR.attr.colorSurfaceContainerHighest).defaultColor,
+            surfaceVariant =
+                context.getAttrColorCompat(MR.attr.colorSurfaceVariant).defaultColor,
+            text = context.getAttrColorCompat(MR.attr.colorOnSurface).defaultColor,
+            textSoft = context.getAttrColorCompat(MR.attr.colorOnSurfaceVariant).defaultColor,
+            primary =
+                context
+                    .getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
+                    .defaultColor,
+            onPrimary = context.getAttrColorCompat(MR.attr.colorOnPrimary).defaultColor,
+            primaryContainer =
+                context.getAttrColorCompat(MR.attr.colorPrimaryContainer).defaultColor,
+            onPrimaryContainer =
+                context.getAttrColorCompat(MR.attr.colorOnPrimaryContainer).defaultColor,
+            secondary = context.getAttrColorCompat(MR.attr.colorSecondary).defaultColor,
+            onSecondary = context.getAttrColorCompat(MR.attr.colorOnSecondary).defaultColor,
+            secondaryContainer =
+                context.getAttrColorCompat(MR.attr.colorSecondaryContainer).defaultColor,
+            onSecondaryContainer =
+                context.getAttrColorCompat(MR.attr.colorOnSecondaryContainer).defaultColor,
+            tertiary = context.getAttrColorCompat(MR.attr.colorTertiary).defaultColor,
+            onTertiary = context.getAttrColorCompat(MR.attr.colorOnTertiary).defaultColor,
+            tertiaryContainer =
+                context.getAttrColorCompat(MR.attr.colorTertiaryContainer).defaultColor,
+            onTertiaryContainer =
+                context.getAttrColorCompat(MR.attr.colorOnTertiaryContainer).defaultColor,
+            outline = context.getAttrColorCompat(MR.attr.colorOutline).defaultColor,
+            outlineVariant =
+                context.getAttrColorCompat(MR.attr.colorOutlineVariant).defaultColor,
+        )
+
     private fun fallbackPalette(context: Context): PlayerPalette =
         PlayerPalette(
             card = context.getAttrColorCompat(MR.attr.colorSurfaceContainerLow).defaultColor,
@@ -354,6 +482,8 @@ object CoverPalette {
     }
 
     private const val ALPHA_THRESHOLD = 200
+    private const val MIN_SEED_CHROMA = 0.04f
+    private const val MIN_CHROMATIC_SHARE = 0.18f
     private const val MIN_VALUE = 0.12f
     private const val MIN_SATURATION = 0.12f
     private const val MAX_CONTRAST_STEPS = 20
