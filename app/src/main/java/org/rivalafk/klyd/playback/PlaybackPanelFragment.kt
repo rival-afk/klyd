@@ -357,6 +357,9 @@ class PlaybackPanelFragment :
             isEnabled = song != null
             alpha = if (song != null) 1f else 0.4f
             isChecked = liked
+            setIconResourceAnimated(
+                if (liked) R.drawable.ic_heart_24 else R.drawable.ic_heart_outline_24
+            )
             animateIconTint(
                 if (liked) {
                     palette?.main
@@ -373,6 +376,13 @@ class PlaybackPanelFragment :
             isEnabled = song != null
             alpha = if (song != null) 1f else 0.4f
             isChecked = disliked
+            setIconResourceAnimated(
+                if (disliked) {
+                    R.drawable.ic_heart_slash_filled_24
+                } else {
+                    R.drawable.ic_heart_broken_24
+                }
+            )
         }
     }
 
@@ -480,7 +490,7 @@ class PlaybackPanelFragment :
     private fun updateRepeat(repeatMode: RepeatMode) {
         requireBinding().playbackRepeat.apply {
             isChecked = repeatMode != RepeatMode.NONE
-            setIconResource(repeatMode.icon)
+            setIconResourceAnimated(repeatMode.icon)
         }
     }
 
@@ -490,7 +500,16 @@ class PlaybackPanelFragment :
     }
 
     private fun updateShuffled(isShuffled: Boolean) {
-        requireBinding().playbackShuffle.isChecked = isShuffled
+        requireBinding().playbackShuffle.apply {
+            isChecked = isShuffled
+            setIconResourceAnimated(
+                if (isShuffled) {
+                    R.drawable.ic_shuffle_on_24
+                } else {
+                    R.drawable.ic_shuffle_off_slash_24
+                }
+            )
+        }
     }
 
     private fun updatePager(queue: PagerQueue) {

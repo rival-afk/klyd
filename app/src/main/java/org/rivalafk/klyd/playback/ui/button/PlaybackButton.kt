@@ -27,6 +27,7 @@ import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.shape.ShapeAppearanceModel
 
@@ -65,6 +66,8 @@ constructor(
     private var displayedTint: Int? = null
     private var playPauseDrawable: PlayPauseDrawable? = null
     private var playingState: Boolean = false
+    private var iconSwapDrawable: AnimatedIconDrawable? = null
+    private var iconRes: Int = 0
 
     /** True when this button hosts the morphing play/pause icon. */
     val isPlayPauseButton: Boolean
@@ -110,6 +113,25 @@ constructor(
         setShapeAppearanceModel(
             ShapeAppearanceModel.builder().setAllCornerSizes(radiusPx.coerceAtLeast(0f)).build()
         )
+    }
+
+    /**
+     * Swap the icon resource through [AnimatedIconDrawable]. The first call installs the wrapper
+     * without animating; later calls cross-fade and gently scale between the two icons.
+     */
+    fun setIconResourceAnimated(@DrawableRes res: Int, animate: Boolean = true) {
+        val swap = iconSwapDrawable
+        if (swap == null) {
+            val drawable = AnimatedIconDrawable(context)
+            drawable.show(res, animate = false)
+            iconSwapDrawable = drawable
+            iconRes = res
+            setIcon(drawable)
+            return
+        }
+        if (res == iconRes) return
+        iconRes = res
+        swap.show(res, animate && isLaidOut && isAttachedToWindow)
     }
 
     /**

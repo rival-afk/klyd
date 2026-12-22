@@ -150,7 +150,12 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
     }
 
     private fun updatePlaying(isPlaying: Boolean) {
-        requireBinding().playbackPlayPause.isChecked = isPlaying
+        requireBinding().playbackPlayPause.apply {
+            isChecked = isPlaying
+            setIconResourceAnimated(
+                if (isPlaying) R.drawable.ic_pause_24 else R.drawable.ic_play_24
+            )
+        }
     }
 
     private fun updatePosition(positionDs: Long) {
@@ -192,12 +197,18 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
                 L.d("Using shuffle action")
                 binding.playbackSecondaryAction.apply {
                     if (tag != actionMode) {
-                        setIconResource(R.drawable.sel_shuffle_state_24)
                         contentDescription = getString(R.string.desc_shuffle)
                         setOnClickListener { playbackModel.toggleShuffled() }
                         tag = actionMode
                     }
                     isChecked = isShuffled
+                    setIconResourceAnimated(
+                        if (isShuffled) {
+                            R.drawable.ic_shuffle_on_24
+                        } else {
+                            R.drawable.ic_shuffle_off_slash_24
+                        }
+                    )
                 }
             }
         }

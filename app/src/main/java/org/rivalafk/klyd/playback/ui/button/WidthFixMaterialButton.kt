@@ -30,8 +30,6 @@ import org.rivalafk.klyd.ui.RippleFixMaterialButton
  * icon during a press breaks width expansion animations.
  *
  * @author rival-afk (rival-afk)
- *
- * TODO: Should animate icon transitions to make this look less bad.
  */
 open class WidthFixMaterialButton
 @JvmOverloads
@@ -42,29 +40,58 @@ constructor(
 ) : RippleFixMaterialButton(context, attrs, defStyleAttr) {
     private var pendingIconRes: Int? = null
     private var appliedIconRes: Int? = null
+    private var iconSwapDrawable: AnimatedIconDrawable? = null
 
     private val applyPendingIconRunnable =
         object : Runnable {
             override fun run() {
-                val iconRes = pendingIconRes ?: return
                 if (isPressed) {
                     postOnAnimation(this)
                     return
                 }
-                if (appliedIconRes != iconRes) {
-                    super@WidthFixMaterialButton.setIconResource(iconRes)
-                    appliedIconRes = iconRes
-                }
+                val iconRes = pendingIconRes ?: return
                 pendingIconRes = null
+                applyIcon(iconRes, animate = true)
             }
         }
 
     override fun setIconResource(@DrawableRes iconRes: Int) {
-        super.setIconResource(iconRes)
-        pendingIconRes = iconRes
-        postOnAnimation(applyPendingIconRunnable)
+        setIconResourceAnimated(iconRes)
+    }
+
+    /**
+     * Change the icon through [AnimatedIconDrawable] so the swap cross-fades while the button
+     * keeps a constant measured icon width. While pressed the swap waits for release, which also
+     * preserves the width-expansion workaround this class exists for.
+     */
+    fun setIconResourceAnimated(@DrawableRes iconRes: Int, animate: Boolean = true) {
+        if (iconRes == appliedIconRes && iconSwapDrawable != null) {
+            pendingIconRes = null
+            removeCallbacks(applyPendingIconRunnable)
+            return
+        }
+        if (isPressed) {
+            pendingIconRes = iconRes
+            removeCallbacks(applyPendingIconRunnable)
+            postOnAnimation(applyPendingIconRunnable)
+            return
+        }
         removeCallbacks(applyPendingIconRunnable)
-        postOnAnimation(applyPendingIconRunnable)
+        applyIcon(iconRes, animate)
+    }
+
+    private fun applyIcon(@DrawableRes iconRes: Int, animate: Boolean) {
+        val swap = iconSwapDrawable
+        if (swap == null) {
+            val drawable = AnimatedIconDrawable(context)
+            drawable.show(iconRes, animate = false)
+            iconSwapDrawable = drawable
+            super.setIcon(drawable)
+        } else {
+            swap.show(iconRes, animate && isLaidOut && isAttachedToWindow)
+        }
+        appliedIconRes = iconRes
+        pendingIconRes = null
     }
 
     fun clearPendingIcon() {
