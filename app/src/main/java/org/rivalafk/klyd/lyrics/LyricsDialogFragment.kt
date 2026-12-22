@@ -32,6 +32,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -371,6 +372,9 @@ class LyricsDialogFragment : DialogFragment() {
     ) : LinearSmoothScroller(recyclerView.context) {
         override fun getVerticalSnapPreference(): Int = SNAP_TO_START
 
+        override fun calculateSpeedPerPixel(displayMetrics: DisplayMetrics): Float =
+            SCROLL_MS_PER_INCH / displayMetrics.densityDpi
+
         override fun onTargetFound(
             targetView: View,
             state: RecyclerView.State,
@@ -447,6 +451,7 @@ class LyricsDialogFragment : DialogFragment() {
         private const val WIRED_LATENCY_MS = 35L
         private const val SCROLL_BASE_MS = 160f
         private const val SCROLL_MS_PER_PX = 0.42f
+        private const val SCROLL_MS_PER_INCH = 180f
         private const val SCROLL_MIN_MS = 220
         private const val SCROLL_MAX_MS = 560
         private val SCROLL_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
