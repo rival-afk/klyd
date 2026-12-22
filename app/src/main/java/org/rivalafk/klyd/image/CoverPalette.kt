@@ -270,6 +270,7 @@ object CoverPalette {
         val stepY = max(1, height / MAX_SAMPLES)
         var sampled = 0
         var chromatic = 0
+        var chromaTotal = 0f
         var y = 0
         while (y < height) {
             var x = 0
@@ -289,21 +290,28 @@ object CoverPalette {
                     val a = 1.9779984951f * l_ - 2.4285922050f * m_ + 0.4505937099f * s_
                     val bb = 0.0259040371f * l_ + 0.7827717662f * m_ - 0.8086757660f * s_
                     val chroma = sqrt(a * a + bb * bb)
+                    chromaTotal += chroma
                     if (chroma >= MIN_SEED_CHROMA) {
                         chromatic++
                         var hue = Math.toDegrees(atan2(bb, a).toDouble()).toFloat()
                         if (hue < 0f) hue += 360f
                         val bin = (hue / 10f).toInt().coerceIn(0, bins - 1)
-                        weights[bin] += chroma
-                        sumA[bin] += a
-                        sumB[bin] += bb
+                        // Favour vivid pixels so a small saturated detail cannot outvote a
+                        // mostly neutral cover, while still keeping anti-aliased edges from
+                        // steering the hue toward an arbitrary neighbour.
+                        val weight = chroma * chroma
+                        weights[bin] += weight
+                        sumA[bin] += a * chroma
+                        sumB[bin] += bb * chroma
                     }
                 }
                 x += stepX
             }
             y += stepY
         }
-        if (sampled == 0 || chromatic.toFloat() / sampled < MIN_CHROMATIC_SHARE) return null
+        if (sampled == 0) return null
+        if (chromaTotal / sampled < MIN_MEAN_CHROMA) return null
+        if (chromatic.toFloat() / sampled < MIN_CHROMATIC_SHARE) return null
         var best = -1
         var bestScore = 0f
         for (i in 0 until bins) {
@@ -482,8 +490,9 @@ object CoverPalette {
     }
 
     private const val ALPHA_THRESHOLD = 200
-    private const val MIN_SEED_CHROMA = 0.04f
-    private const val MIN_CHROMATIC_SHARE = 0.18f
+    private const val MIN_SEED_CHROMA = 0.055f
+    private const val MIN_MEAN_CHROMA = 0.02f
+    private const val MIN_CHROMATIC_SHARE = 0.22f
     private const val MIN_VALUE = 0.12f
     private const val MIN_SATURATION = 0.12f
     private const val MAX_CONTRAST_STEPS = 20
