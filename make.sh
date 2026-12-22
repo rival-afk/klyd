@@ -68,6 +68,9 @@ export ANDROID_HOME=/root/android-sdk
 export ANDROID_SDK_ROOT=/root/android-sdk
 export PATH="$ANDROID_HOME/cmake/3.22.1/bin:$JAVA_HOME/bin:$PATH"
 
+echo "Generating PROJECT_MAP.md..."
+npx --yes repomix --compress --style markdown -o PROJECT_MAP.md
+
 echo "Building release $NEW_VERSION..."
 ./gradlew assembleRelease
 
