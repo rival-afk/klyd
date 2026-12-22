@@ -1,6 +1,6 @@
 [package]
 name = "klyd"
-version = "1.4.35"
+version = "1.4.36"
 edition = "2024"
 rust-version = "1.95"
 description = "Klyd for Windows — monochrome local music player"
