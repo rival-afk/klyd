@@ -25,21 +25,29 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
+import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.rivalafk.klyd.R
@@ -71,6 +79,18 @@ class LyricsDialogFragment : DialogFragment() {
     private var fetchJob: Job? = null
     private var listHeight = 0
     private var userScrollUntil = 0L
+    private var audioManager: AudioManager? = null
+    private var outputLatencyMs = 0L
+    private val audioDeviceCallback =
+        object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                updateOutputLatency()
+            }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                updateOutputLatency()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,6 +164,14 @@ class LyricsDialogFragment : DialogFragment() {
 
         showLoading()
 
+        audioManager =
+            requireContext().getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        audioManager?.registerAudioDeviceCallback(
+            audioDeviceCallback,
+            Handler(Looper.getMainLooper()),
+        )
+        updateOutputLatency()
+
         collectImmediately(playbackModel.song, ::onSongChanged)
         collectImmediately(playbackModel.positionDs, ::onPositionChanged)
     }
@@ -158,6 +186,8 @@ class LyricsDialogFragment : DialogFragment() {
 
     override fun onDestroyView() {
         fetchJob?.cancel()
+        audioManager?.unregisterAudioDeviceCallback(audioDeviceCallback)
+        audioManager = null
         binding.lyricsList.adapter = null
         _binding = null
         super.onDestroyView()
@@ -248,7 +278,7 @@ class LyricsDialogFragment : DialogFragment() {
         lastPositionDs = positionDs
         val lyrics = currentLyrics ?: return
         if (!lyrics.synced) return
-        val index = lineIndexAt(lyrics.lines, positionDs * 100)
+        val index = lineIndexAt(lyrics.lines, audiblePositionMs(positionDs))
         if (index == currentLineIndex) return
         currentLineIndex = index
         lyricsAdapter.setCurrentIndex(index)
@@ -257,10 +287,61 @@ class LyricsDialogFragment : DialogFragment() {
         }
     }
 
+    /**
+     * Bluetooth and wired audio paths add output latency before sound reaches the listener.
+     * Delaying the lyric clock by that amount keeps the highlighted line aligned with what is
+     * actually heard through the headset.
+     */
+    private fun audiblePositionMs(positionDs: Long): Long =
+        (positionDs * 100L - outputLatencyMs).coerceAtLeast(0L)
+
+    private fun updateOutputLatency() {
+        val manager = audioManager
+        if (manager == null) {
+            applyOutputLatency(0L)
+            return
+        }
+        val devices =
+            try {
+                manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            } catch (_: Throwable) {
+                return
+            }
+        var bluetooth = false
+        var wired = false
+        for (device in devices) {
+            when (device.type) {
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                AudioDeviceInfo.TYPE_BLE_HEADSET,
+                AudioDeviceInfo.TYPE_BLE_SPEAKER,
+                AudioDeviceInfo.TYPE_BLE_BROADCAST,
+                AudioDeviceInfo.TYPE_HEARING_AID -> bluetooth = true
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_DEVICE -> wired = true
+            }
+        }
+        applyOutputLatency(
+            when {
+                bluetooth -> BLUETOOTH_LATENCY_MS
+                wired -> WIRED_LATENCY_MS
+                else -> 0L
+            }
+        )
+    }
+
+    private fun applyOutputLatency(latencyMs: Long) {
+        if (latencyMs == outputLatencyMs) return
+        outputLatencyMs = latencyMs
+        onPositionChanged(lastPositionDs)
+    }
+
     private fun refreshCurrentLine(animate: Boolean) {
         val lyrics = currentLyrics ?: return
         if (!lyrics.synced) return
-        val index = lineIndexAt(lyrics.lines, lastPositionDs * 100)
+        val index = lineIndexAt(lyrics.lines, audiblePositionMs(lastPositionDs))
         currentLineIndex = index
         lyricsAdapter.setCurrentIndex(index)
         if (index >= 0) {
@@ -271,10 +352,41 @@ class LyricsDialogFragment : DialogFragment() {
     private fun centerLine(index: Int, animate: Boolean) {
         val list = _binding?.lyricsList ?: return
         if (!list.isLaidOut) return
+        val layoutManager = list.layoutManager as? LinearLayoutManager ?: return
         if (animate) {
-            list.smoothScrollToPosition(index)
+            val scroller = LyricsCenterSmoothScroller(list)
+            scroller.targetPosition = index
+            layoutManager.startSmoothScroll(scroller)
         } else {
-            (list.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, 0)
+            layoutManager.scrollToPositionWithOffset(index, 0)
+        }
+    }
+
+    /**
+     * Longer, decelerating scroll than the framework's quick snap, aligning the active line to
+     * the same top padding used by [updateListPadding].
+     */
+    private inner class LyricsCenterSmoothScroller(
+        private val recyclerView: RecyclerView,
+    ) : LinearSmoothScroller(recyclerView.context) {
+        override fun getVerticalSnapPreference(): Int = SNAP_TO_START
+
+        override fun onTargetFound(
+            targetView: View,
+            state: RecyclerView.State,
+            action: RecyclerView.SmoothScroller.Action,
+        ) {
+            val dy = targetView.top - recyclerView.paddingTop
+            if (dy == 0) {
+                action.update(0, 0, 1, SCROLL_INTERPOLATOR)
+                return
+            }
+            val distance = abs(dy)
+            val duration =
+                (SCROLL_BASE_MS + distance * SCROLL_MS_PER_PX)
+                    .toInt()
+                    .coerceIn(SCROLL_MIN_MS, SCROLL_MAX_MS)
+            action.update(0, dy, duration, SCROLL_INTERPOLATOR)
         }
     }
 
@@ -331,5 +443,12 @@ class LyricsDialogFragment : DialogFragment() {
     private companion object {
         private const val CENTER_OFFSET_DP = 34
         private const val USER_SCROLL_GRACE_MS = 5_000L
+        private const val BLUETOOTH_LATENCY_MS = 200L
+        private const val WIRED_LATENCY_MS = 35L
+        private const val SCROLL_BASE_MS = 160f
+        private const val SCROLL_MS_PER_PX = 0.42f
+        private const val SCROLL_MIN_MS = 220
+        private const val SCROLL_MAX_MS = 560
+        private val SCROLL_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
     }
 }
