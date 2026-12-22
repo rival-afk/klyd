@@ -133,7 +133,14 @@ class AnimatedIconDrawable(private val context: Context) : Drawable(), Drawable.
         val b = bounds
         drawable.setBounds(b.left, b.top, b.right, b.bottom)
         val alpha = (alphaValue * layerAlpha).toInt().coerceIn(0, 255)
-        val save = canvas.saveLayerAlpha(b.left, b.top, b.right, b.bottom, alpha)
+        val save =
+            canvas.saveLayerAlpha(
+                b.left.toFloat(),
+                b.top.toFloat(),
+                b.right.toFloat(),
+                b.bottom.toFloat(),
+                alpha,
+            )
         if (scale != 1f) {
             canvas.scale(scale, scale, b.exactCenterX(), b.exactCenterY())
         }
